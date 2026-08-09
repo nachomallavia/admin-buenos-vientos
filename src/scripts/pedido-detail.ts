@@ -2,7 +2,6 @@ import { wireDireccionPedidoModals } from "@/scripts/direccion-pedido-modal";
 import { wireClienteModal } from "@/scripts/cliente-modal";
 import { wireContingenciaModal } from "@/scripts/contingencia-modal";
 import { createPedidoDireccionController } from "@/scripts/pedido-direccion";
-import { getStarwindSelectValue } from "@/scripts/pedido-categoria-filter";
 import { toast } from "@/components/starwind/toast";
 import { formatDateTime, formatMoney } from "@/lib/domain/format";
 import { labelEstado } from "@/lib/domain/pedidos";
@@ -14,6 +13,12 @@ import type {
 	PedidoHeaderDetail,
 } from "@/lib/pedidos/detail";
 import { escapeHtml, qs } from "@/lib/ui/html";
+import {
+	getStarwindSelectValue,
+	onStarwindSelectChange,
+	setStarwindSelectDisabled,
+	setStarwindSelectValue,
+} from "@/lib/ui/starwind-select";
 import {
 	notifySaveError,
 	patchJson,
@@ -230,12 +235,21 @@ function renderContingencias(
 	renderContingenciasStatus();
 }
 
-function syncHeaderFieldToDom(
-	el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement,
-	pedido: PedidoWorking,
-) {
+function syncHeaderFieldToDom(el: HTMLElement, pedido: PedidoWorking) {
 	const field = el.dataset.headerField;
 	if (!field) return;
+
+	if (el.classList.contains("starwind-select") || el.dataset.slot === "select") {
+		if (field === "cliente_id") {
+			setStarwindSelectValue(el.id, pedido.cliente?.id ?? "");
+			return;
+		}
+		const value = pedido[field as keyof PedidoWorking];
+		setStarwindSelectValue(el.id, String(value ?? ""));
+		return;
+	}
+
+	if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
 
 	if (field === "cliente_id") {
 		el.value = pedido.cliente?.id ?? "";
@@ -249,68 +263,76 @@ function syncHeaderFieldToDom(
 	}
 }
 
-function wireHeaderFields() {
-	document
-		.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
-			"[data-header-field]",
-		)
-		.forEach((el) => {
-			el.addEventListener("change", () => {
-				const field = el.dataset.headerField;
-				if (!field) return;
-
-				if (field === "cliente_id") {
-					const id = el.value || null;
-					if (!id) {
-						setCliente(null);
-						return;
-					}
-					const cached = getPedido().cliente;
-					// Already hydrated (boot / modal) — don't clobber with a placeholder.
-					if (cached?.id === id && cached.categoria) return;
-					const label =
-						(el as HTMLSelectElement).selectedOptions[0]?.textContent?.trim() ?? "";
-					setCliente({
-						id,
-						razon_social: label,
-						cuit_dni: null,
-						tipo_cliente: "minorista",
-						categoria: "particular",
-						direccion: null,
-						localidad: null,
-						contacto_telefono: null,
-					});
-					void loadClienteDetail(id).then((cliente) => {
-						if (cliente && getPedido().cliente?.id === id) setCliente(cliente);
-					});
-					return;
-				}
-
-				let value: string | number | null = el.value;
-				if (field === "comision_pct") value = Number(el.value);
-				if (field === "vendedor_id") value = el.value || null;
-				if (field === "fecha_entrega_estimada") value = el.value || null;
-				if (field === "notas") value = el.value.trim() || null;
-
-				editPedidoField(field as keyof PedidoWorking, value as never);
-
-				if (field === "tipo_venta") {
-					const tipoVenta = String(value);
-					if ($items.get().length === 0) return;
-
-					el.disabled = true;
-					void recalculatePricesForTipoVenta(tipoVenta, fetchPrecio)
-						.then((result) => {
-							if (!result.ok) {
-								toast.error(result.message, { title: "Precios" });
-							}
-						})
-						.finally(() => {
-							el.disabled = false;
-						});
-				}
-			});
+function applyHeaderFieldChange(field: string, rawValue: string, label = "") {
+	if (field === "cliente_id") {
+		const id = rawValue || null;
+		if (!id) {
+			setCliente(null);
+			return;
+		}
+		const cached = getPedido().cliente;
+		// Already hydrated (boot / modal) — don't clobber with a placeholder.
+		if (cached?.id === id && cached.categoria) return;
+		setCliente({
+			id,
+			razon_social: label.trim() || id,
+			cuit_dni: null,
+			tipo_cliente: "minorista",
+			categoria: "particular",
+			condicion_pago: "contado",
+			direccion: null,
+			localidad: null,
+			contacto_telefono: null,
 		});
+		void loadClienteDetail(id).then((cliente) => {
+			if (cliente && getPedido().cliente?.id === id) setCliente(cliente);
+		});
+		return;
+	}
+
+	let value: string | number | null = rawValue;
+	if (field === "comision_pct") value = Number(rawValue);
+	if (field === "vendedor_id") value = rawValue || null;
+	if (field === "fecha_entrega_estimada") value = rawValue || null;
+	if (field === "notas") value = rawValue.trim() || null;
+
+	editPedidoField(field as keyof PedidoWorking, value as never);
+
+	if (field === "tipo_venta") {
+		const tipoVenta = String(value);
+		if ($items.get().length === 0) return;
+
+		setStarwindSelectDisabled("tipo_venta", true);
+		void recalculatePricesForTipoVenta(tipoVenta, fetchPrecio)
+			.then((result) => {
+				if (!result.ok) {
+					toast.error(result.message, { title: "Precios" });
+				}
+			})
+			.finally(() => {
+				setStarwindSelectDisabled("tipo_venta", false);
+			});
+	}
+}
+
+function wireHeaderFields() {
+	document.querySelectorAll<HTMLElement>("[data-header-field]").forEach((el) => {
+		const field = el.dataset.headerField;
+		if (!field) return;
+
+		if (el.classList.contains("starwind-select") || el.dataset.slot === "select") {
+			onStarwindSelectChange(el.id, ({ value, label }) => {
+				applyHeaderFieldChange(field, value, label);
+			});
+			return;
+		}
+
+		if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
+
+		el.addEventListener("change", () => {
+			applyHeaderFieldChange(field, el.value);
+		});
+	});
 }
 
 async function saveChanges(contingenciaModal: { openEdit: (key: string) => void }) {
@@ -484,9 +506,7 @@ function init() {
 			renderContingencias(contingenciaModal);
 			const pedido = getPedido();
 			document
-				.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
-					"[data-header-field]",
-				)
+				.querySelectorAll<HTMLElement>("[data-header-field]")
 				.forEach((el) => syncHeaderFieldToDom(el, pedido));
 			direccionController.setSavedFormatted(pedido.direccion_entrega);
 			if (pedido.cliente?.id) {

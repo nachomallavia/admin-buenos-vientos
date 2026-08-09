@@ -11,9 +11,13 @@ import {
 } from "@/components/starwind/dialog";
 import { Label } from "@/components/starwind/label";
 import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@/components/starwind/native-select";
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/starwind/select";
 import { Textarea } from "@/components/starwind/textarea";
 import {
 	ESTADOS_CONTINGENCIA,
@@ -37,23 +41,49 @@ import {
 			<input type="hidden" id="contingencia_form_mode" name="mode" value="create" />
 			<div class="grid gap-1.5">
 				<Label for="contingencia_form_tipo">Tipo</Label>
-				<NativeSelect id="contingencia_form_tipo" name="tipo" required>
-					{
-						TIPOS_CONTINGENCIA.map((t) => (
-							<NativeSelectOption value={t}>{labelEstado(t)}</NativeSelectOption>
-						))
-					}
-				</NativeSelect>
+				<Select
+					id="contingencia_form_tipo"
+					name="tipo"
+					required
+					defaultValue={TIPOS_CONTINGENCIA[0]}
+					class="w-full"
+				>
+					<SelectTrigger class="w-full">
+						<SelectValue placeholder="Tipo" />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectGroup>
+							{
+								TIPOS_CONTINGENCIA.map((t) => (
+									<SelectItem value={t}>{labelEstado(t)}</SelectItem>
+								))
+							}
+						</SelectGroup>
+					</SelectContent>
+				</Select>
 			</div>
 			<div class="grid gap-1.5">
 				<Label for="contingencia_form_estado">Estado</Label>
-				<NativeSelect id="contingencia_form_estado" name="estado" required>
-					{
-						ESTADOS_CONTINGENCIA.map((e) => (
-							<NativeSelectOption value={e}>{labelEstado(e)}</NativeSelectOption>
-						))
-					}
-				</NativeSelect>
+				<Select
+					id="contingencia_form_estado"
+					name="estado"
+					required
+					defaultValue="abierta"
+					class="w-full"
+				>
+					<SelectTrigger class="w-full">
+						<SelectValue placeholder="Estado" />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectGroup>
+							{
+								ESTADOS_CONTINGENCIA.map((e) => (
+									<SelectItem value={e}>{labelEstado(e)}</SelectItem>
+								))
+							}
+						</SelectGroup>
+					</SelectContent>
+				</Select>
 			</div>
 			<div class="grid gap-1.5">
 				<Label for="contingencia_form_descripcion">Descripción</Label>

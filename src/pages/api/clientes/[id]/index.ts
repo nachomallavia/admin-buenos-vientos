@@ -51,6 +51,8 @@ export const PATCH: APIRoute = async ({ params, request, cookies, locals }) => {
 		razon_social: String(body.razon_social ?? ""),
 		tipo_cliente: body.tipo_cliente != null ? String(body.tipo_cliente) : undefined,
 		categoria: body.categoria != null ? String(body.categoria) : undefined,
+		condicion_pago:
+			body.condicion_pago != null ? String(body.condicion_pago) : undefined,
 		cuit_dni: body.cuit_dni != null ? String(body.cuit_dni) : null,
 		direccion: body.direccion != null ? String(body.direccion) : null,
 		localidad: body.localidad != null ? String(body.localidad) : null,

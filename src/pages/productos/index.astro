@@ -1,13 +1,16 @@
 ---
 import AdminLayout from "@/layouts/AdminLayout.astro";
 import { Button } from "@/components/starwind/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/starwind/card";
-import { Input } from "@/components/starwind/input";
 import { Label } from "@/components/starwind/label";
 import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@/components/starwind/native-select";
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectSearch,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/starwind/select";
 import {
 	Table,
 	TableBody,
@@ -16,7 +19,7 @@ import {
 	TableRow,
 } from "@/components/starwind/table";
 import { puedeAcceder } from "@/lib/auth/perfil";
-import { CATEGORIAS, ORIGENES, labelOrigen } from "@/lib/domain/productos";
+import { CATEGORIAS } from "@/lib/domain/productos";
 import { fetchAllProductos } from "@/lib/productos/list";
 
 if (!puedeAcceder(Astro.locals.perfil, "productos")) {
@@ -25,6 +28,7 @@ if (!puedeAcceder(Astro.locals.perfil, "productos")) {
 
 const filters = {
 	q: Astro.url.searchParams.get("q")?.trim() || undefined,
+	selectedId: Astro.url.searchParams.get("id")?.trim() || undefined,
 	categoria: Astro.url.searchParams.get("categoria")?.trim() || undefined,
 	soloActivos: Astro.url.searchParams.get("activos") !== "0",
 };
@@ -38,86 +42,85 @@ const boot = {
 	filters,
 	canEdit: completo,
 };
+
+// Only pre-select when filtering by exact id; free-text `q` is shown on the trigger via JS.
+const searchDefault =
+	filters.selectedId && rows.some((r) => r.id === filters.selectedId) ? filters.selectedId : "";
 ---
 
 <AdminLayout title="Productos y precios" pantalla="productos">
-	{
-		completo && (
-			<Card>
-				<CardHeader>
-					<CardTitle>Nuevo producto</CardTitle>
-				</CardHeader>
-				<CardContent>
-					<form method="post" action="/api/productos" class="grid gap-3 md:grid-cols-5">
-						<div class="grid gap-1.5">
-							<Label for="codigo">Código</Label>
-							<Input id="codigo" name="codigo" required placeholder="01X" />
-						</div>
-						<div class="grid gap-1.5 md:col-span-2">
-							<Label for="nombre">Nombre</Label>
-							<Input id="nombre" name="nombre" required />
-						</div>
-						<div class="list-filter-select grid gap-1.5">
-							<Label for="categoria_new">Categoría</Label>
-							<NativeSelect id="categoria_new" name="categoria" size="sm" class="w-full" required>
-								{CATEGORIAS.map((c) => (
-									<NativeSelectOption value={c}>{c}</NativeSelectOption>
-								))}
-							</NativeSelect>
-						</div>
-						<div class="list-filter-select grid gap-1.5">
-							<Label for="origen">Origen</Label>
-							<NativeSelect id="origen" name="origen" size="sm" class="w-full" required>
-								{ORIGENES.map((o) => (
-									<NativeSelectOption value={o}>{labelOrigen(o)}</NativeSelectOption>
-								))}
-							</NativeSelect>
-						</div>
-						<div class="md:col-span-5">
-							<Button type="submit" variant="outline">
-								Crear producto
-							</Button>
-						</div>
-					</form>
-				</CardContent>
-			</Card>
-		)
-	}
-	<form id="productos-filters" class="grid gap-3 md:grid-cols-4">
-		<div class="grid gap-1.5 md:col-span-2">
-			<Label for="q">Buscar</Label>
-			<Input id="q" name="q" value={filters.q ?? ""} placeholder="Nombre o código" />
+	<form id="productos-filters" class="flex flex-col gap-2 md:flex-row md:gap-3 flex-wrap justify-between">
+		<div class="flex flex-wrap gap-2">
+			<div class="flex min-w-56 flex-col gap-1 md:min-w-72">
+				<Label for="q">Buscar</Label>
+				<Select id="q" name="q" defaultValue={searchDefault} class="w-full">
+					<SelectTrigger class="w-full">
+						<SelectValue placeholder="Nombre o código" />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectSearch
+							placeholder="Buscar producto..."
+							emptyText="No se encontraron productos."
+						/>
+						<SelectGroup>
+							<SelectItem value="">Todos</SelectItem>
+							{
+								rows.map((r) => (
+									<SelectItem value={r.id}>
+										{r.codigo} · {r.nombre}
+									</SelectItem>
+								))
+							}
+						</SelectGroup>
+					</SelectContent>
+				</Select>
+			</div>
+			<div class="list-filter-select flex min-w-36 flex-col gap-1">
+				<Label for="categoria">Categoría</Label>
+				<Select
+					id="categoria"
+					name="categoria"
+					defaultValue={filters.categoria ?? ""}
+					class="w-full"
+				>
+					<SelectTrigger class="w-full">
+						<SelectValue placeholder="Todas" />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectGroup>
+							<SelectItem value="">Todas</SelectItem>
+							{CATEGORIAS.map((c) => (
+								<SelectItem value={c}>{c}</SelectItem>
+							))}
+						</SelectGroup>
+					</SelectContent>
+				</Select>
+			</div>
+			<div class="list-filter-select flex min-w-36 flex-col gap-1">
+				<Label for="activos">Estado</Label>
+				<Select
+					id="activos"
+					name="activos"
+					defaultValue={filters.soloActivos === false ? "0" : "1"}
+					class="w-full"
+				>
+					<SelectTrigger class="w-full">
+						<SelectValue placeholder="Activos" />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectGroup>
+							<SelectItem value="1">Activos</SelectItem>
+							<SelectItem value="0">Todos</SelectItem>
+						</SelectGroup>
+					</SelectContent>
+				</Select>
+			</div>
 		</div>
-		<div class="list-filter-select grid gap-1.5">
-			<Label for="categoria">Categoría</Label>
-			<NativeSelect id="categoria" name="categoria" size="sm" class="w-full">
-				<NativeSelectOption value="">Todas</NativeSelectOption>
-				{
-					CATEGORIAS.map((c) => (
-						<NativeSelectOption value={c} selected={filters.categoria === c}>
-							{c}
-						</NativeSelectOption>
-					))
-				}
-			</NativeSelect>
-		</div>
-		<div class="list-filter-select grid gap-1.5">
-			<Label for="activos">Estado</Label>
-			<NativeSelect id="activos" name="activos" size="sm" class="w-full">
-				<NativeSelectOption value="1" selected={filters.soloActivos !== false}>
-					Activos
-				</NativeSelectOption>
-				<NativeSelectOption value="0" selected={filters.soloActivos === false}>
-					Todos
-				</NativeSelectOption>
-			</NativeSelect>
-		</div>
-		<div class="md:col-span-4">
-			<Button href="/productos" variant="outline">Actualizar</Button>
+		<div class="flex items-end gap-2">
+			<Button href="/productos" variant="outline">Limpiar filtros</Button>
+			{completo && <Button href="/productos/nuevo">Nuevo producto</Button>}
 		</div>
 	</form>
-
-	
 
 	<p id="productos-count" class="text-muted-foreground text-sm">{rows.length} productos</p>
 

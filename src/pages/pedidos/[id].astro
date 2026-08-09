@@ -4,9 +4,13 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/starwind/alert
 import { Button } from "@/components/starwind/button";
 import { Label } from "@/components/starwind/label";
 import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@/components/starwind/native-select";
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/starwind/select";
 import { puedeAcceder } from "@/lib/auth/perfil";
 import { formatDateTime, formatMoney } from "@/lib/domain/format";
 import {
@@ -114,19 +118,25 @@ const boot = {
 						completo && (
 							<div class="grid gap-1.5 border-t pt-3">
 								<Label for="estado">Estado</Label>
-								<NativeSelect
+								<Select
 									id="estado"
 									data-header-field="estado"
-									value={pedido.estado}
+									defaultValue={pedido.estado}
+									class="w-full"
 								>
-									{
-										ESTADOS_PEDIDO.map((e) => (
-											<NativeSelectOption value={e} selected={pedido.estado === e}>
-												{labelEstado(e)}
-											</NativeSelectOption>
-										))
-									}
-								</NativeSelect>
+									<SelectTrigger class="w-full">
+										<SelectValue placeholder="Estado" />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectGroup>
+											{
+												ESTADOS_PEDIDO.map((e) => (
+													<SelectItem value={e}>{labelEstado(e)}</SelectItem>
+												))
+											}
+										</SelectGroup>
+									</SelectContent>
+								</Select>
 							</div>
 						)
 					}

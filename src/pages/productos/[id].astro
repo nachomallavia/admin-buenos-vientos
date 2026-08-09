@@ -8,9 +8,14 @@ import { Checkbox } from "@/components/starwind/checkbox";
 import { Input } from "@/components/starwind/input";
 import { Label } from "@/components/starwind/label";
 import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@/components/starwind/native-select";
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectSearch,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/starwind/select";
 import {
 	Table,
 	TableBody,
@@ -115,23 +120,43 @@ function vigente(presentacionId: string, tipo: "publico" | "mayorista") {
 							</div>
 							<div class="grid gap-1.5">
 								<Label for="categoria">Categoría</Label>
-								<NativeSelect id="categoria" name="categoria">
-									{CATEGORIAS.map((c) => (
-										<NativeSelectOption value={c} selected={producto.categoria === c}>
-											{c}
-										</NativeSelectOption>
-									))}
-								</NativeSelect>
+								<Select
+									id="categoria"
+									name="categoria"
+									defaultValue={producto.categoria}
+									class="w-full"
+								>
+									<SelectTrigger class="w-full">
+										<SelectValue placeholder="Categoría" />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectGroup>
+											{CATEGORIAS.map((c) => (
+												<SelectItem value={c}>{c}</SelectItem>
+											))}
+										</SelectGroup>
+									</SelectContent>
+								</Select>
 							</div>
 							<div class="grid gap-1.5">
 								<Label for="origen">Origen</Label>
-								<NativeSelect id="origen" name="origen">
-									{ORIGENES.map((o) => (
-										<NativeSelectOption value={o} selected={producto.origen === o}>
-											{labelOrigen(o)}
-										</NativeSelectOption>
-									))}
-								</NativeSelect>
+								<Select
+									id="origen"
+									name="origen"
+									defaultValue={producto.origen}
+									class="w-full"
+								>
+									<SelectTrigger class="w-full">
+										<SelectValue placeholder="Origen" />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectGroup>
+											{ORIGENES.map((o) => (
+												<SelectItem value={o}>{labelOrigen(o)}</SelectItem>
+											))}
+										</SelectGroup>
+									</SelectContent>
+								</Select>
 							</div>
 							<label class="flex items-center gap-2 text-sm">
 								<Checkbox name="activo" checked={producto.activo} />
@@ -225,11 +250,24 @@ function vigente(presentacionId: string, tipo: "publico" | "mayorista") {
 									<input type="hidden" name="producto_id" value={producto.id} />
 									<div class="grid gap-1.5">
 										<Label for="tipo_envase">Envase</Label>
-										<NativeSelect id="tipo_envase" name="tipo_envase" required>
-											{TIPOS_ENVASE.map((t) => (
-												<NativeSelectOption value={t}>{t}</NativeSelectOption>
-											))}
-										</NativeSelect>
+										<Select
+											id="tipo_envase"
+											name="tipo_envase"
+											required
+											defaultValue={TIPOS_ENVASE[0]}
+											class="w-full"
+										>
+											<SelectTrigger class="w-full">
+												<SelectValue placeholder="Envase" />
+											</SelectTrigger>
+											<SelectContent>
+												<SelectGroup>
+													{TIPOS_ENVASE.map((t) => (
+														<SelectItem value={t}>{t}</SelectItem>
+													))}
+												</SelectGroup>
+											</SelectContent>
+										</Select>
 									</div>
 									<div class="grid gap-1.5">
 										<Label for="peso_g">Peso (g)</Label>
@@ -254,18 +292,48 @@ function vigente(presentacionId: string, tipo: "publico" | "mayorista") {
 									<input type="hidden" name="producto_id" value={producto.id} />
 									<div class="grid gap-1.5 md:col-span-2">
 										<Label for="presentacion_id">Presentación</Label>
-										<NativeSelect id="presentacion_id" name="presentacion_id" required>
-											{(presentaciones ?? []).map((p) => (
-												<NativeSelectOption value={p.id}>{p.sku}</NativeSelectOption>
-											))}
-										</NativeSelect>
+										<Select
+											id="presentacion_id"
+											name="presentacion_id"
+											required
+											defaultValue={(presentaciones ?? [])[0]?.id ?? ""}
+											class="w-full"
+										>
+											<SelectTrigger class="w-full">
+												<SelectValue placeholder="Presentación" />
+											</SelectTrigger>
+											<SelectContent>
+												<SelectSearch
+													placeholder="Buscar presentación..."
+													emptyText="No se encontraron presentaciones."
+												/>
+												<SelectGroup>
+													{(presentaciones ?? []).map((p) => (
+														<SelectItem value={p.id}>{p.sku}</SelectItem>
+													))}
+												</SelectGroup>
+											</SelectContent>
+										</Select>
 									</div>
 									<div class="grid gap-1.5">
 										<Label for="tipo_venta">Tipo</Label>
-										<NativeSelect id="tipo_venta" name="tipo_venta" required>
-											<NativeSelectOption value="publico">Público (c/IVA)</NativeSelectOption>
-											<NativeSelectOption value="mayorista">Mayorista (s/IVA)</NativeSelectOption>
-										</NativeSelect>
+										<Select
+											id="tipo_venta"
+											name="tipo_venta"
+											required
+											defaultValue="publico"
+											class="w-full"
+										>
+											<SelectTrigger class="w-full">
+												<SelectValue placeholder="Tipo" />
+											</SelectTrigger>
+											<SelectContent>
+												<SelectGroup>
+													<SelectItem value="publico">Público (c/IVA)</SelectItem>
+													<SelectItem value="mayorista">Mayorista (s/IVA)</SelectItem>
+												</SelectGroup>
+											</SelectContent>
+										</Select>
 									</div>
 									<div class="grid gap-1.5">
 										<Label for="precio">Nuevo precio</Label>

@@ -8,9 +8,13 @@ import { Checkbox } from "@/components/starwind/checkbox";
 import { Input } from "@/components/starwind/input";
 import { Label } from "@/components/starwind/label";
 import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@/components/starwind/native-select";
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/starwind/select";
 import {
 	Table,
 	TableBody,
@@ -98,43 +102,83 @@ const { data: direcciones } = await Astro.locals.supabase
 							</div>
 							<div class="grid gap-1.5">
 								<Label for="condicion_iva">Condición IVA</Label>
-								<NativeSelect id="condicion_iva" name="condicion_iva">
-									{CONDICIONES_IVA.map((v) => (
-										<NativeSelectOption value={v} selected={cliente.condicion_iva === v}>
-											{labelEnum(v)}
-										</NativeSelectOption>
-									))}
-								</NativeSelect>
+								<Select
+									id="condicion_iva"
+									name="condicion_iva"
+									defaultValue={cliente.condicion_iva ?? CONDICIONES_IVA[0]}
+									class="w-full"
+								>
+									<SelectTrigger class="w-full">
+										<SelectValue placeholder="Condición IVA" />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectGroup>
+											{CONDICIONES_IVA.map((v) => (
+												<SelectItem value={v}>{labelEnum(v)}</SelectItem>
+											))}
+										</SelectGroup>
+									</SelectContent>
+								</Select>
 							</div>
 							<div class="grid gap-1.5">
 								<Label for="tipo_cliente">Tipo</Label>
-								<NativeSelect id="tipo_cliente" name="tipo_cliente">
-									{TIPOS_CLIENTE.map((t) => (
-										<NativeSelectOption value={t} selected={cliente.tipo_cliente === t}>
-											{labelEnum(t)}
-										</NativeSelectOption>
-									))}
-								</NativeSelect>
+								<Select
+									id="tipo_cliente"
+									name="tipo_cliente"
+									defaultValue={cliente.tipo_cliente}
+									class="w-full"
+								>
+									<SelectTrigger class="w-full">
+										<SelectValue placeholder="Tipo" />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectGroup>
+											{TIPOS_CLIENTE.map((t) => (
+												<SelectItem value={t}>{labelEnum(t)}</SelectItem>
+											))}
+										</SelectGroup>
+									</SelectContent>
+								</Select>
 							</div>
 							<div class="grid gap-1.5">
 								<Label for="categoria">Categoría</Label>
-								<NativeSelect id="categoria" name="categoria">
-									{CATEGORIAS_CLIENTE.map((c) => (
-										<NativeSelectOption value={c} selected={cliente.categoria === c}>
-											{labelEnum(c)}
-										</NativeSelectOption>
-									))}
-								</NativeSelect>
+								<Select
+									id="categoria"
+									name="categoria"
+									defaultValue={cliente.categoria}
+									class="w-full"
+								>
+									<SelectTrigger class="w-full">
+										<SelectValue placeholder="Categoría" />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectGroup>
+											{CATEGORIAS_CLIENTE.map((c) => (
+												<SelectItem value={c}>{labelEnum(c)}</SelectItem>
+											))}
+										</SelectGroup>
+									</SelectContent>
+								</Select>
 							</div>
 							<div class="grid gap-1.5">
 								<Label for="condicion_pago">Condición de pago</Label>
-								<NativeSelect id="condicion_pago" name="condicion_pago">
-									{CONDICIONES_PAGO.map((p) => (
-										<NativeSelectOption value={p} selected={cliente.condicion_pago === p}>
-											{labelEnum(p)}
-										</NativeSelectOption>
-									))}
-								</NativeSelect>
+								<Select
+									id="condicion_pago"
+									name="condicion_pago"
+									defaultValue={cliente.condicion_pago}
+									class="w-full"
+								>
+									<SelectTrigger class="w-full">
+										<SelectValue placeholder="Condición de pago" />
+									</SelectTrigger>
+									<SelectContent>
+										<SelectGroup>
+											{CONDICIONES_PAGO.map((p) => (
+												<SelectItem value={p}>{labelEnum(p)}</SelectItem>
+											))}
+										</SelectGroup>
+									</SelectContent>
+								</Select>
 							</div>
 							<div class="grid gap-1.5">
 								<Label for="contacto_nombre">Contacto</Label>

@@ -1,10 +1,19 @@
 import type { ClienteModalDetail, ClientePedidoSummary } from "@/lib/clientes/update-pedido";
+import {
+	ensureStarwindSelectOption,
+	getStarwindSelectRoot,
+	getStarwindSelectValue,
+	onStarwindSelectChange,
+	setFormControlValue,
+	setStarwindSelectValue,
+} from "@/lib/ui/starwind-select";
 import { getPedido, setCliente } from "@/stores/pedido";
 
 const ERROR_MESSAGES: Record<string, string> = {
 	missing: "Completá la razón social.",
 	tipo: "Tipo de cliente inválido.",
 	categoria: "Categoría inválida.",
+	condicion_pago: "Condición de pago inválida.",
 	save: "No se pudo guardar el cliente.",
 	invalid_body: "Datos inválidos.",
 	unauthorized: "Sesión expirada.",
@@ -35,6 +44,7 @@ function readClienteFormPayload(form: HTMLFormElement) {
 		razon_social: formData.get("razon_social")?.toString() ?? "",
 		tipo_cliente: formData.get("tipo_cliente")?.toString() ?? "minorista",
 		categoria: formData.get("categoria")?.toString() ?? "particular",
+		condicion_pago: formData.get("condicion_pago")?.toString() ?? "contado",
 		cuit_dni: formData.get("cuit_dni")?.toString() ?? null,
 		direccion: formData.get("direccion")?.toString() ?? null,
 		localidad: formData.get("localidad")?.toString() ?? null,
@@ -43,14 +53,7 @@ function readClienteFormPayload(form: HTMLFormElement) {
 }
 
 function setField(form: HTMLFormElement, name: string, value: string | null | undefined) {
-	const el = form.elements.namedItem(name);
-	if (
-		el instanceof HTMLInputElement ||
-		el instanceof HTMLSelectElement ||
-		el instanceof HTMLTextAreaElement
-	) {
-		el.value = value ?? "";
-	}
+	setFormControlValue(form, name, value);
 }
 
 function fillClienteForm(form: HTMLFormElement, cliente: ClienteModalDetail) {
@@ -59,6 +62,7 @@ function fillClienteForm(form: HTMLFormElement, cliente: ClienteModalDetail) {
 	setField(form, "cuit_dni", cliente.cuit_dni);
 	setField(form, "tipo_cliente", cliente.tipo_cliente);
 	setField(form, "categoria", cliente.categoria);
+	setField(form, "condicion_pago", cliente.condicion_pago);
 	setField(form, "direccion", cliente.direccion);
 	setField(form, "localidad", cliente.localidad);
 	setField(form, "contacto_telefono", cliente.contacto_telefono);
@@ -89,32 +93,16 @@ function setModeUi(mode: "create" | "edit") {
 }
 
 export function syncClienteSelectOption(cliente: ClientePedidoSummary | ClienteModalDetail) {
-	const select = qs<HTMLSelectElement>("#cliente_id");
-	if (!select) return;
-
-	let option = select.querySelector<HTMLOptionElement>(`option[value="${cliente.id}"]`);
-	if (!option) {
-		option = document.createElement("option");
-		option.value = cliente.id;
-		select.appendChild(option);
-	}
-	option.textContent = labelCliente(cliente);
-
-	const changed = select.value !== cliente.id;
-	select.value = cliente.id;
-	if (changed) {
-		select.dispatchEvent(new Event("change", { bubbles: true }));
-	}
+	if (!getStarwindSelectRoot("cliente_id")) return;
+	ensureStarwindSelectOption("cliente_id", cliente.id, labelCliente(cliente));
 }
 
 export function applyClienteTipoVenta(cliente: { tipo_cliente: string }) {
-	const tipoVenta = qs<HTMLSelectElement>("#tipo_venta");
 	if (
-		tipoVenta &&
+		getStarwindSelectRoot("tipo_venta") &&
 		(cliente.tipo_cliente === "minorista" || cliente.tipo_cliente === "mayorista")
 	) {
-		tipoVenta.value = cliente.tipo_cliente;
-		tipoVenta.dispatchEvent(new Event("change", { bubbles: true }));
+		setStarwindSelectValue("tipo_venta", cliente.tipo_cliente);
 	}
 }
 
@@ -131,15 +119,16 @@ export function wireClienteModal(opts: ClienteModalOptions = {}) {
 	const errorEl = qs<HTMLElement>("#cliente-form-error");
 	const btnCreate = qs<HTMLButtonElement>(`#${opts.btnCreateId ?? "btn-crear-cliente"}`);
 	const btnEdit = qs<HTMLButtonElement>(`#${opts.btnEditId ?? "btn-editar-cliente"}`);
-	const clienteSelect = qs<HTMLSelectElement>(`#${opts.clienteSelectId ?? "cliente_id"}`);
+	const clienteSelectId = opts.clienteSelectId ?? "cliente_id";
+	const clienteRoot = getStarwindSelectRoot(clienteSelectId);
 
 	if (!form) return { updateButton: () => {} };
 
 	const formEl = form;
 
 	function updateButton() {
-		if (!btnEdit || !clienteSelect) return;
-		const enabled = Boolean(clienteSelect.value);
+		if (!btnEdit || !clienteRoot) return;
+		const enabled = Boolean(getStarwindSelectValue(clienteSelectId));
 		btnEdit.disabled = !enabled;
 		btnEdit.classList.toggle("pointer-events-none", !enabled);
 		btnEdit.classList.toggle("opacity-50", !enabled);
@@ -160,7 +149,7 @@ export function wireClienteModal(opts: ClienteModalOptions = {}) {
 	});
 
 	btnEdit?.addEventListener("click", async () => {
-		const id = clienteSelect?.value;
+		const id = getStarwindSelectValue(clienteSelectId);
 		if (!id) return;
 
 		if (errorEl) errorEl.textContent = "";
@@ -198,7 +187,7 @@ export function wireClienteModal(opts: ClienteModalOptions = {}) {
 		}
 	});
 
-	clienteSelect?.addEventListener("change", updateButton);
+	onStarwindSelectChange(clienteSelectId, updateButton);
 	updateButton();
 
 	formEl.addEventListener("submit", async (event) => {
@@ -251,6 +240,7 @@ export function wireClienteModal(opts: ClienteModalOptions = {}) {
 				tipo_cliente: data.cliente.tipo_cliente,
 				cuit_dni: payload.cuit_dni,
 				categoria: payload.categoria,
+				condicion_pago: payload.condicion_pago,
 				direccion: payload.direccion,
 				contacto_telefono: payload.contacto_telefono,
 			};

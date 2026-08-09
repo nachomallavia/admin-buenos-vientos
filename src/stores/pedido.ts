@@ -145,6 +145,7 @@ function workingFromHeader(
 						cuit_dni: null,
 						tipo_cliente: "minorista",
 						categoria: "particular",
+						condicion_pago: "contado",
 						direccion: null,
 						localidad: pedido.cliente_localidad,
 						contacto_telefono: null,
@@ -643,6 +644,7 @@ export function commitSaved(
 								cuit_dni: current.cliente?.cuit_dni ?? null,
 								tipo_cliente: current.cliente?.tipo_cliente ?? "minorista",
 								categoria: current.cliente?.categoria ?? "particular",
+								condicion_pago: current.cliente?.condicion_pago ?? "contado",
 								direccion: current.cliente?.direccion ?? null,
 								localidad:
 									pedidoPatch.cliente_localidad ?? current.cliente?.localidad ?? null,

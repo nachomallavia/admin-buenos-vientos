@@ -1,3 +1,4 @@
+import { setFormControlValue } from "@/lib/ui/starwind-select";
 import {
 	addContingencia,
 	editContingencia,
@@ -18,14 +19,7 @@ function openDialog(id: string) {
 }
 
 function setField(form: HTMLFormElement, name: string, value: string | null | undefined) {
-	const el = form.elements.namedItem(name);
-	if (
-		el instanceof HTMLInputElement ||
-		el instanceof HTMLSelectElement ||
-		el instanceof HTMLTextAreaElement
-	) {
-		el.value = value ?? "";
-	}
+	setFormControlValue(form, name, value);
 }
 
 function setModeUi(mode: "create" | "edit") {

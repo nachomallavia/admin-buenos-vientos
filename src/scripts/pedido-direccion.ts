@@ -6,6 +6,13 @@ import {
 	matchDireccionGuardada,
 	optionLabel,
 } from "@/lib/clientes/direcciones";
+import {
+	getStarwindSelectValue,
+	onStarwindSelectChange,
+	replaceStarwindSelectOptions,
+	setStarwindSelectDisabled,
+	setStarwindSelectValue,
+} from "@/lib/ui/starwind-select";
 
 export type PedidoDireccionControllerOptions = {
 	clienteSelectId?: string;
@@ -41,7 +48,9 @@ function renderFicha(container: HTMLElement, d: DireccionCliente | null) {
 		parts.push(`<p class="font-medium">${escapeHtml(alias)}</p>`);
 	}
 	if (d.id === DIRECCION_LEGACY_ID) {
-		parts.push(`<p class="text-muted-foreground text-xs">No coincide con direcciones del cliente</p>`);
+		parts.push(
+			`<p class="text-muted-foreground text-xs">No coincide con direcciones del cliente</p>`,
+		);
 	}
 	parts.push(`<p>${escapeHtml(d.direccion)}</p>`);
 	if (d.localidad) {
@@ -59,14 +68,16 @@ function escapeHtml(text: string) {
 }
 
 export function createPedidoDireccionController(opts: PedidoDireccionControllerOptions = {}) {
-	const clienteSelect = qs<HTMLSelectElement>(`#${opts.clienteSelectId ?? "cliente_id"}`);
-	const direccionSelect = qs<HTMLSelectElement>(`#${opts.direccionSelectId ?? "direccion_select"}`);
+	const clienteSelectId = opts.clienteSelectId ?? "cliente_id";
+	const direccionSelectId = opts.direccionSelectId ?? "direccion_select";
+	const clienteRoot = qs<HTMLElement>(`#${clienteSelectId}`);
+	const direccionRoot = qs<HTMLElement>(`#${direccionSelectId}`);
 	const hiddenInput = qs<HTMLInputElement>(`#${opts.hiddenInputId ?? "direccion_entrega"}`);
 	const ficha = qs<HTMLElement>(`#${opts.fichaId ?? "direccion-ficha"}`);
 	const links = qs<HTMLElement>(`#${opts.linksId ?? "direccion-links"}`);
 	const empty = qs<HTMLElement>(`#${opts.emptyId ?? "direccion-empty"}`);
 
-	if (!clienteSelect || !direccionSelect || !hiddenInput || !ficha) {
+	if (!clienteRoot || !direccionRoot || !hiddenInput || !ficha) {
 		return {
 			loadForCliente: async () => {},
 			setSavedFormatted: () => {},
@@ -75,8 +86,6 @@ export function createPedidoDireccionController(opts: PedidoDireccionControllerO
 		};
 	}
 
-	const clienteEl = clienteSelect;
-	const direccionEl = direccionSelect;
 	const hiddenEl = hiddenInput;
 	const fichaEl = ficha;
 
@@ -102,14 +111,13 @@ export function createPedidoDireccionController(opts: PedidoDireccionControllerO
 	}
 
 	function populateSelect(preferredId?: string | null) {
-		direccionEl.replaceChildren();
-
 		if (direcciones.length === 0) {
-			direccionEl.disabled = true;
-			const opt = document.createElement("option");
-			opt.value = "";
-			opt.textContent = "Sin direcciones";
-			direccionEl.appendChild(opt);
+			setStarwindSelectDisabled(direccionSelectId, true);
+			replaceStarwindSelectOptions(
+				direccionSelectId,
+				[{ value: "", text: "Sin direcciones" }],
+				"",
+			);
 			links?.classList.remove("hidden");
 			empty?.classList.remove("hidden");
 			const btnEdit = qs<HTMLButtonElement>(`#${opts.linkEditarId ?? "btn-editar-direccion"}`);
@@ -125,7 +133,7 @@ export function createPedidoDireccionController(opts: PedidoDireccionControllerO
 			return;
 		}
 
-		direccionEl.disabled = false;
+		setStarwindSelectDisabled(direccionSelectId, false);
 		links?.classList.remove("hidden");
 		empty?.classList.add("hidden");
 		const btnEdit = qs<HTMLButtonElement>(`#${opts.linkEditarId ?? "btn-editar-direccion"}`);
@@ -136,21 +144,18 @@ export function createPedidoDireccionController(opts: PedidoDireccionControllerO
 			matchDireccionGuardada(legacyFormatted, direcciones) ??
 			defaultDireccionId(direcciones);
 
+		const options: { value: string; text: string }[] = [];
 		if (matched === DIRECCION_LEGACY_ID && legacyFormatted?.trim()) {
-			const legacyOpt = document.createElement("option");
-			legacyOpt.value = DIRECCION_LEGACY_ID;
-			legacyOpt.textContent = "Dirección del pedido (sin match)";
-			direccionEl.appendChild(legacyOpt);
+			options.push({
+				value: DIRECCION_LEGACY_ID,
+				text: "Dirección del pedido (sin match)",
+			});
 		}
-
 		for (const d of direcciones) {
-			const opt = document.createElement("option");
-			opt.value = d.id;
-			opt.textContent = optionLabel(d);
-			if (d.id === matched) opt.selected = true;
-			direccionEl.appendChild(opt);
+			options.push({ value: d.id, text: optionLabel(d) });
 		}
 
+		replaceStarwindSelectOptions(direccionSelectId, options, matched ?? "");
 		applySelection(matched);
 	}
 
@@ -158,7 +163,7 @@ export function createPedidoDireccionController(opts: PedidoDireccionControllerO
 		if (!clienteId) {
 			direcciones = [];
 			populateSelect(null);
-			direccionEl.disabled = true;
+			setStarwindSelectDisabled(direccionSelectId, true);
 			links?.classList.add("hidden");
 			notifyLoaded();
 			return;
@@ -181,21 +186,19 @@ export function createPedidoDireccionController(opts: PedidoDireccionControllerO
 		notifyLoaded();
 	}
 
-	const onClienteChange = () => {
-		void loadForCliente(clienteEl.value, true);
-	};
+	const unsubCliente = onStarwindSelectChange(clienteSelectId, ({ value }) => {
+		void loadForCliente(value, true);
+	});
 
-	const onDireccionChange = () => {
-		applySelection(direccionEl.value || null);
-	};
+	const unsubDireccion = onStarwindSelectChange(direccionSelectId, ({ value }) => {
+		applySelection(value || null);
+	});
 
-	clienteEl.addEventListener("change", onClienteChange);
-	direccionEl.addEventListener("change", onDireccionChange);
-
-	if (clienteEl.value) {
-		void loadForCliente(clienteEl.value, false);
+	const initialCliente = getStarwindSelectValue(clienteSelectId);
+	if (initialCliente) {
+		void loadForCliente(initialCliente, false);
 	} else {
-		direccionEl.disabled = true;
+		setStarwindSelectDisabled(direccionSelectId, true);
 		notifyLoaded();
 	}
 
@@ -203,13 +206,13 @@ export function createPedidoDireccionController(opts: PedidoDireccionControllerO
 		loadForCliente,
 		setSavedFormatted,
 		selectDireccion: (id: string) => {
-			direccionEl.value = id;
+			setStarwindSelectValue(direccionSelectId, id);
 			applySelection(id);
 			notifyLoaded();
 		},
 		destroy: () => {
-			clienteEl.removeEventListener("change", onClienteChange);
-			direccionEl.removeEventListener("change", onDireccionChange);
+			unsubCliente();
+			unsubDireccion();
 		},
 	};
 }

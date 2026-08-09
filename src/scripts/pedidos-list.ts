@@ -18,6 +18,7 @@ import {
 	syncSelectAllCheckbox,
 	syncUrlParams,
 } from "@/scripts/list-common";
+import { onStarwindSelectChange } from "@/lib/ui/starwind-select";
 import { pedidosStore } from "@/stores/pedidos-list";
 
 function estadoOptions(selected: string) {
@@ -210,11 +211,14 @@ function init() {
 	});
 
 	const form = qs<HTMLFormElement>("#pedidos-filters");
-	form.addEventListener("change", () => {
+	const applyFilters = () => {
 		const filters = readFiltersFromForm(form);
 		pedidosStore.setFilters(filters);
 		syncUrlParams("/pedidos", filters);
-	});
+	};
+	form.addEventListener("change", applyFilters);
+	onStarwindSelectChange("estado", applyFilters);
+	onStarwindSelectChange("tipo_venta", applyFilters);
 
 	setupSortHeaders(qs("#pedidos-table"), pedidosStore.toggleSort, pedidosStore.$sort);
 	setupBeforeUnload(pedidosStore.$dirtyCount);

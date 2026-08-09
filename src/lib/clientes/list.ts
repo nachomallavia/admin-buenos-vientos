@@ -3,6 +3,8 @@ import type { SortState } from "@/stores/create-list-store";
 
 export type ClienteListFilters = {
 	q?: string;
+	/** Exact cliente id when picking from the search combobox. */
+	selectedId?: string;
 	tipo_cliente?: string;
 	categoria?: string;
 	soloActivos?: boolean;
@@ -38,16 +40,31 @@ export async function fetchAllClientes(
 	return { rows: (data ?? []) as ClienteListRow[], error: null };
 }
 
+export function clienteMatchesQuery(
+	row: Pick<ClienteListRow, "razon_social" | "cuit_dni">,
+	q: string,
+) {
+	const query = q.toLowerCase().trim();
+	if (!query) return true;
+	const razon = row.razon_social.toLowerCase();
+	const cuit = (row.cuit_dni ?? "").toLowerCase();
+	return (
+		razon.includes(query) ||
+		cuit.includes(query) ||
+		`${razon} ${cuit}`.includes(query) ||
+		`${cuit} ${razon}`.includes(query)
+	);
+}
+
 export function filterClientes(rows: ClienteListRow[], filters: ClienteListFilters): ClienteListRow[] {
 	const q = filters.q?.toLowerCase().trim();
 	return rows.filter((row) => {
+		// Exact combobox pick wins over discrete filters.
+		if (filters.selectedId) return row.id === filters.selectedId;
 		if (filters.soloActivos !== false && !row.activo) return false;
 		if (filters.tipo_cliente && row.tipo_cliente !== filters.tipo_cliente) return false;
 		if (filters.categoria && row.categoria !== filters.categoria) return false;
-		if (q) {
-			const hay = `${row.razon_social} ${row.cuit_dni ?? ""}`.toLowerCase();
-			if (!hay.includes(q)) return false;
-		}
+		if (q && !clienteMatchesQuery(row, q)) return false;
 		return true;
 	});
 }

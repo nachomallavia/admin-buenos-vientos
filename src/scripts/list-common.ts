@@ -8,8 +8,9 @@ export type BatchSaveResult = {
 	failed: { id: string; error: string }[];
 };
 
+/** Native row-edit selects styled to match Starwind SelectTrigger (sm). */
 export const LIST_SELECT_CLASS =
-	"list-cell-select border-input bg-background w-full rounded-md border text-sm";
+	"list-cell-select border-input dark:bg-input/30 text-foreground ring-offset-background h-9 w-full appearance-none rounded-md border bg-transparent px-2 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-outline focus-visible:ring-outline/50 focus-visible:ring-3";
 
 export const LIST_CHECKBOX_CLASS =
 	"border-input size-4 shrink-0 cursor-pointer rounded-sm border accent-primary";

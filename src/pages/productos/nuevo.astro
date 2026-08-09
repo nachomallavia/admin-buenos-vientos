@@ -1,0 +1,171 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { Alert, AlertDescription, AlertTitle } from "@/components/starwind/alert";
+import { Button } from "@/components/starwind/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/starwind/card";
+import { Input } from "@/components/starwind/input";
+import { Label } from "@/components/starwind/label";
+import {
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/starwind/select";
+import { puedeAcceder } from "@/lib/auth/perfil";
+import { CATEGORIAS, ORIGENES, TIPOS_ENVASE, labelOrigen } from "@/lib/domain/productos";
+
+if (!puedeAcceder(Astro.locals.perfil, "productos")) {
+	return Astro.redirect("/sin-acceso");
+}
+if (Astro.locals.perfil?.permisos.productos !== "completo") {
+	return Astro.redirect("/productos");
+}
+
+const error = Astro.url.searchParams.get("error");
+---
+
+<AdminLayout title="Nuevo producto" pantalla="productos">
+	{
+		error && (
+			<Alert variant="error">
+				<AlertTitle>No se pudo crear el producto</AlertTitle>
+				<AlertDescription>
+					Revisá los datos ({error}). Si falta precio vigente, cargalo en el formulario.
+				</AlertDescription>
+			</Alert>
+		)
+	}
+
+	<div class="mb-4">
+		<Button href="/productos" variant="outline" size="sm">← Volver a productos</Button>
+	</div>
+
+	<form method="post" action="/api/productos" class="mx-auto grid max-w-3xl gap-6">
+		<Card>
+			<CardHeader>
+				<CardTitle>Producto</CardTitle>
+			</CardHeader>
+			<CardContent class="grid gap-3 md:grid-cols-2">
+				<div class="grid gap-1.5">
+					<Label for="codigo">Código</Label>
+					<Input id="codigo" name="codigo" required placeholder="01X" />
+				</div>
+				<div class="grid gap-1.5">
+					<Label for="nombre">Nombre</Label>
+					<Input id="nombre" name="nombre" required />
+				</div>
+				<div class="grid gap-1.5">
+					<Label for="categoria">Categoría</Label>
+					<Select
+						id="categoria"
+						name="categoria"
+						required
+						defaultValue={CATEGORIAS[0]}
+						class="w-full"
+					>
+						<SelectTrigger class="w-full">
+							<SelectValue placeholder="Categoría" />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectGroup>
+								{CATEGORIAS.map((c) => (
+									<SelectItem value={c}>{c}</SelectItem>
+								))}
+							</SelectGroup>
+						</SelectContent>
+					</Select>
+				</div>
+				<div class="grid gap-1.5">
+					<Label for="origen">Origen</Label>
+					<Select
+						id="origen"
+						name="origen"
+						required
+						defaultValue={ORIGENES[0]}
+						class="w-full"
+					>
+						<SelectTrigger class="w-full">
+							<SelectValue placeholder="Origen" />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectGroup>
+								{ORIGENES.map((o) => (
+									<SelectItem value={o}>{labelOrigen(o)}</SelectItem>
+								))}
+							</SelectGroup>
+						</SelectContent>
+					</Select>
+				</div>
+			</CardContent>
+		</Card>
+
+		<Card>
+			<CardHeader>
+				<CardTitle>Primera presentación</CardTitle>
+			</CardHeader>
+			<CardContent class="grid gap-3 md:grid-cols-3">
+				<div class="grid gap-1.5">
+					<Label for="tipo_envase">Envase</Label>
+					<Select
+						id="tipo_envase"
+						name="tipo_envase"
+						required
+						defaultValue={TIPOS_ENVASE[0]}
+						class="w-full"
+					>
+						<SelectTrigger class="w-full">
+							<SelectValue placeholder="Envase" />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectGroup>
+								{TIPOS_ENVASE.map((t) => (
+									<SelectItem value={t}>{t}</SelectItem>
+								))}
+							</SelectGroup>
+						</SelectContent>
+					</Select>
+				</div>
+				<div class="grid gap-1.5">
+					<Label for="peso_g">Peso (g)</Label>
+					<Input id="peso_g" name="peso_g" type="number" min="1" required />
+				</div>
+				<div class="grid gap-1.5">
+					<Label for="codigo_origen">Código origen</Label>
+					<Input id="codigo_origen" name="codigo_origen" />
+				</div>
+			</CardContent>
+		</Card>
+
+		<Card>
+			<CardHeader>
+				<CardTitle>Precios vigentes</CardTitle>
+			</CardHeader>
+			<CardContent class="grid gap-3 md:grid-cols-2">
+				<div class="grid gap-1.5">
+					<Label for="precio_publico">Público (c/IVA)</Label>
+					<Input id="precio_publico" name="precio_publico" type="number" min="0" step="0.01" />
+				</div>
+				<div class="grid gap-1.5">
+					<Label for="precio_mayorista">Mayorista (s/IVA)</Label>
+					<Input
+						id="precio_mayorista"
+						name="precio_mayorista"
+						type="number"
+						min="0"
+						step="0.01"
+					/>
+				</div>
+				<p class="text-muted-foreground md:col-span-2 text-sm">
+					Completá al menos uno de los precios.
+				</p>
+			</CardContent>
+		</Card>
+
+		<div class="flex gap-2">
+			<Button href="/productos" variant="outline">Cancelar</Button>
+			<Button type="submit">Crear producto</Button>
+		</div>
+	</form>
+</AdminLayout>

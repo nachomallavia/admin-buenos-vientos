@@ -1,0 +1,151 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { Alert, AlertDescription, AlertTitle } from "@/components/starwind/alert";
+import { Button } from "@/components/starwind/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/starwind/card";
+import { Input } from "@/components/starwind/input";
+import { Label } from "@/components/starwind/label";
+import {
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/starwind/select";
+import { puedeAcceder } from "@/lib/auth/perfil";
+import {
+	CATEGORIAS_CLIENTE,
+	CONDICIONES_PAGO,
+	TIPOS_CLIENTE,
+	labelEnum,
+} from "@/lib/domain/clientes";
+
+if (!puedeAcceder(Astro.locals.perfil, "clientes")) {
+	return Astro.redirect("/sin-acceso");
+}
+if (Astro.locals.perfil?.permisos.clientes !== "completo") {
+	return Astro.redirect("/clientes");
+}
+
+const error = Astro.url.searchParams.get("error");
+---
+
+<AdminLayout title="Nuevo cliente" pantalla="clientes">
+	{
+		error && (
+			<Alert variant="error">
+				<AlertTitle>No se pudo crear el cliente</AlertTitle>
+				<AlertDescription>
+					Revisá los datos ({error}) e intentá de nuevo.
+				</AlertDescription>
+			</Alert>
+		)
+	}
+
+	<div class="mb-4">
+		<Button href="/clientes" variant="outline" size="sm">← Volver a clientes</Button>
+	</div>
+
+	<form method="post" action="/api/clientes" class="mx-auto max-w-2xl">
+		<Card>
+			<CardHeader>
+				<CardTitle>Nuevo cliente</CardTitle>
+			</CardHeader>
+			<CardContent class="grid gap-3">
+				<div class="grid gap-1.5">
+					<Label for="razon_social">Razón social</Label>
+					<Input id="razon_social" name="razon_social" required />
+				</div>
+				<div class="grid gap-1.5">
+					<Label for="cuit_dni">CUIT/DNI</Label>
+					<Input id="cuit_dni" name="cuit_dni" />
+				</div>
+				<div class="grid gap-3 sm:grid-cols-2">
+					<div class="grid gap-1.5">
+						<Label for="tipo_cliente">Tipo</Label>
+						<Select
+							id="tipo_cliente"
+							name="tipo_cliente"
+							defaultValue={TIPOS_CLIENTE[0]}
+							class="w-full"
+						>
+							<SelectTrigger class="w-full">
+								<SelectValue placeholder="Tipo" />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectGroup>
+									{
+										TIPOS_CLIENTE.map((t) => (
+											<SelectItem value={t}>{labelEnum(t)}</SelectItem>
+										))
+									}
+								</SelectGroup>
+							</SelectContent>
+						</Select>
+					</div>
+					<div class="grid gap-1.5">
+						<Label for="categoria">Categoría</Label>
+						<Select
+							id="categoria"
+							name="categoria"
+							defaultValue={CATEGORIAS_CLIENTE[0]}
+							class="w-full"
+						>
+							<SelectTrigger class="w-full">
+								<SelectValue placeholder="Categoría" />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectGroup>
+									{
+										CATEGORIAS_CLIENTE.map((c) => (
+											<SelectItem value={c}>{labelEnum(c)}</SelectItem>
+										))
+									}
+								</SelectGroup>
+							</SelectContent>
+						</Select>
+					</div>
+				</div>
+				<div class="grid gap-1.5">
+					<Label for="condicion_pago">Condición de pago</Label>
+					<Select
+						id="condicion_pago"
+						name="condicion_pago"
+						defaultValue={CONDICIONES_PAGO[0]}
+						class="w-full"
+					>
+						<SelectTrigger class="w-full">
+							<SelectValue placeholder="Condición de pago" />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectGroup>
+								{
+									CONDICIONES_PAGO.map((p) => (
+										<SelectItem value={p}>{labelEnum(p)}</SelectItem>
+									))
+								}
+							</SelectGroup>
+						</SelectContent>
+					</Select>
+				</div>
+				<div class="grid gap-1.5">
+					<Label for="direccion">Dirección principal</Label>
+					<Input id="direccion" name="direccion" />
+				</div>
+				<div class="grid gap-1.5">
+					<Label for="localidad">Localidad</Label>
+					<Input id="localidad" name="localidad" />
+				</div>
+				<div class="grid gap-1.5">
+					<Label for="contacto_telefono">Teléfono</Label>
+					<Input id="contacto_telefono" name="contacto_telefono" type="tel" />
+				</div>
+				<div class="flex gap-2 pt-2">
+					<Button href="/clientes" variant="outline">Cancelar</Button>
+					<Button type="submit">Crear cliente</Button>
+				</div>
+			</CardContent>
+		</Card>
+	</form>
+</AdminLayout>

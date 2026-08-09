@@ -4,9 +4,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/starwind/
 import { Input } from "@/components/starwind/input";
 import { Label } from "@/components/starwind/label";
 import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@/components/starwind/native-select";
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectSearch,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/starwind/select";
 import { Textarea } from "@/components/starwind/textarea";
 import { formatDate } from "@/lib/domain/format";
 import { MODALIDADES_ENTREGA, TIPOS_VENTA } from "@/lib/domain/pedidos";
@@ -38,26 +43,30 @@ const editable = editableProp ?? isCreate;
 				{
 					editable ? (
 						<>
-							<NativeSelect
+							<Select
 								id="cliente_id"
 								name={isCreate ? "cliente_id" : undefined}
 								required={isCreate || undefined}
 								data-header-field={isCreate ? undefined : "cliente_id"}
-								value={pedido?.cliente_id ?? ""}
+								defaultValue={pedido?.cliente_id ?? ""}
 								class="min-w-0 flex-1"
 							>
-								<NativeSelectOption value="">Seleccionar…</NativeSelectOption>
-								{
-									clientes.map((c) => (
-										<NativeSelectOption
-											value={c.id}
-											selected={!isCreate && pedido?.cliente_id === c.id}
-										>
-											{c.razon_social}
-										</NativeSelectOption>
-									))
-								}
-							</NativeSelect>
+								<SelectTrigger class="w-full">
+									<SelectValue placeholder="Seleccionar…" />
+								</SelectTrigger>
+								<SelectContent>
+									<SelectSearch
+										placeholder="Buscar cliente..."
+										emptyText="No se encontraron clientes."
+									/>
+									<SelectGroup>
+										<SelectItem value="">Seleccionar…</SelectItem>
+										{clientes.map((c) => (
+											<SelectItem value={c.id}>{c.razon_social}</SelectItem>
+										))}
+									</SelectGroup>
+								</SelectContent>
+							</Select>
 							<Button
 								type="button"
 								id="btn-crear-cliente"
@@ -111,21 +120,25 @@ const editable = editableProp ?? isCreate;
 			<Label for="tipo_venta">Tipo de venta</Label>
 			{
 				editable ? (
-					<NativeSelect
+					<Select
 						id="tipo_venta"
 						name={isCreate ? "tipo_venta" : undefined}
 						required={isCreate || undefined}
 						data-header-field={isCreate ? undefined : "tipo_venta"}
-						value={pedido?.tipo_venta ?? ""}
+						defaultValue={pedido?.tipo_venta ?? TIPOS_VENTA[0]}
+						class="w-full"
 					>
-						{
-							TIPOS_VENTA.map((t) => (
-								<NativeSelectOption value={t} selected={!isCreate && pedido?.tipo_venta === t}>
-									{t}
-								</NativeSelectOption>
-							))
-						}
-					</NativeSelect>
+						<SelectTrigger class="w-full">
+							<SelectValue placeholder="Tipo de venta" />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectGroup>
+								{TIPOS_VENTA.map((t) => (
+									<SelectItem value={t}>{t}</SelectItem>
+								))}
+							</SelectGroup>
+						</SelectContent>
+					</Select>
 				) : (
 					<p class="capitalize">{pedido?.tipo_venta}</p>
 				)
@@ -136,25 +149,27 @@ const editable = editableProp ?? isCreate;
 			<Label for="vendedor_id">Vendedor</Label>
 			{
 				editable ? (
-					<NativeSelect
+					<Select
 						id="vendedor_id"
 						name={isCreate ? "vendedor_id" : undefined}
 						data-header-field={isCreate ? undefined : "vendedor_id"}
-						value={pedido?.vendedor_id ?? ""}
+						defaultValue={pedido?.vendedor_id ?? ""}
+						class="w-full"
 					>
-						<NativeSelectOption value="">Sin vendedor</NativeSelectOption>
-						{
-							vendedores.map((v) => (
-								<NativeSelectOption
-									value={v.id}
-									data-comision={v.comision_default}
-									selected={!isCreate && pedido?.vendedor_id === v.id}
-								>
-									{v.nombre}
-								</NativeSelectOption>
-							))
-						}
-					</NativeSelect>
+						<SelectTrigger class="w-full">
+							<SelectValue placeholder="Sin vendedor" />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectGroup>
+								<SelectItem value="">Sin vendedor</SelectItem>
+								{vendedores.map((v) => (
+									<SelectItem value={v.id} data-comision={v.comision_default}>
+										{v.nombre}
+									</SelectItem>
+								))}
+							</SelectGroup>
+						</SelectContent>
+					</Select>
 				) : (
 					<p>{pedido?.vendedor_nombre ?? "—"}</p>
 				)
@@ -165,24 +180,25 @@ const editable = editableProp ?? isCreate;
 			<Label for="modalidad_entrega">Entrega</Label>
 			{
 				editable ? (
-					<NativeSelect
+					<Select
 						id="modalidad_entrega"
 						name={isCreate ? "modalidad_entrega" : undefined}
 						required={isCreate || undefined}
 						data-header-field={isCreate ? undefined : "modalidad_entrega"}
-						value={pedido?.modalidad_entrega ?? ""}
+						defaultValue={pedido?.modalidad_entrega ?? MODALIDADES_ENTREGA[0]}
+						class="w-full"
 					>
-						{
-							MODALIDADES_ENTREGA.map((m) => (
-								<NativeSelectOption
-									value={m}
-									selected={!isCreate && pedido?.modalidad_entrega === m}
-								>
-									{m.replaceAll("_", " ")}
-								</NativeSelectOption>
-							))
-						}
-					</NativeSelect>
+						<SelectTrigger class="w-full">
+							<SelectValue placeholder="Modalidad" />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectGroup>
+								{MODALIDADES_ENTREGA.map((m) => (
+									<SelectItem value={m}>{m.replaceAll("_", " ")}</SelectItem>
+								))}
+							</SelectGroup>
+						</SelectContent>
+					</Select>
 				) : (
 					<p class="capitalize">{pedido?.modalidad_entrega?.replaceAll("_", " ")}</p>
 				)
@@ -195,15 +211,27 @@ const editable = editableProp ?? isCreate;
 				editable ? (
 					<>
 						<div class="flex justify-between gap-2">
-							<NativeSelect
+							<Select
 								id="direccion_select"
-								disabled={isCreate ? true : !pedido?.cliente_id}
-								class="grow"
+								defaultValue=""
+								class="min-w-0 grow"
+								data-disabled={isCreate ? "true" : !pedido?.cliente_id ? "true" : undefined}
 							>
-								<NativeSelectOption value="">
-									{isCreate ? "Elegí un cliente primero…" : "Cargando…"}
-								</NativeSelectOption>
-							</NativeSelect>
+								<SelectTrigger class="w-full" disabled={isCreate || !pedido?.cliente_id}>
+									<SelectValue
+										placeholder={
+											isCreate ? "Elegí un cliente primero…" : "Cargando…"
+										}
+									/>
+								</SelectTrigger>
+								<SelectContent>
+									<div data-select-options>
+										<SelectItem value="">
+											{isCreate ? "Elegí un cliente primero…" : "Cargando…"}
+										</SelectItem>
+									</div>
+								</SelectContent>
+							</Select>
 							<input
 								type="hidden"
 								id="direccion_entrega"

@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { CATEGORIAS, ORIGENES } from "@/lib/domain/productos";
+import { createProductoConPresentacionYPrecios } from "@/lib/productos/create";
 import { productoFriendlyPath, withSearch } from "@/lib/routing/friendly";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -10,6 +11,14 @@ type ProductoChange = {
 	origen?: string;
 	activo?: boolean;
 };
+
+function parseOptionalPrice(value: FormDataEntryValue | null): number | null {
+	if (value == null) return null;
+	const raw = value.toString().trim();
+	if (!raw) return null;
+	const n = Number(raw);
+	return Number.isFinite(n) ? n : Number.NaN;
+}
 
 export const PATCH: APIRoute = async ({ request, cookies, locals }) => {
 	if (!locals.user) {
@@ -83,40 +92,35 @@ export const PATCH: APIRoute = async ({ request, cookies, locals }) => {
 	return Response.json({ saved, failed });
 };
 
-export const POST: APIRoute = async ({ request, cookies, redirect }) => {
-	const form = await request.formData();
-	const codigo = form.get("codigo")?.toString()?.trim();
-	const nombre = form.get("nombre")?.toString()?.trim();
-	const categoria = form.get("categoria")?.toString()?.trim();
-	const origen = form.get("origen")?.toString()?.trim();
+export const POST: APIRoute = async ({ request, cookies, redirect, locals }) => {
+	if (!locals.user) {
+		return redirect("/login");
+	}
 
-	if (!codigo || !nombre || !categoria || !origen) {
-		return redirect("/productos?error=missing");
-	}
-	if (!CATEGORIAS.includes(categoria as (typeof CATEGORIAS)[number])) {
-		return redirect("/productos?error=categoria");
-	}
-	if (!ORIGENES.includes(origen as (typeof ORIGENES)[number])) {
-		return redirect("/productos?error=origen");
+	const form = await request.formData();
+	const precioPublico = parseOptionalPrice(form.get("precio_publico"));
+	const precioMayorista = parseOptionalPrice(form.get("precio_mayorista"));
+
+	if (Number.isNaN(precioPublico) || Number.isNaN(precioMayorista)) {
+		return redirect("/productos/nuevo?error=precio");
 	}
 
 	const supabase = createSupabaseServerClient(request, cookies);
-	const { data, error } = await supabase
-		.from("productos")
-		.insert({
-			codigo,
-			nombre,
-			categoria,
-			origen,
-			activo: true,
-		})
-		.select("id, nombre")
-		.single();
+	const { producto, error } = await createProductoConPresentacionYPrecios(supabase, {
+		codigo: form.get("codigo")?.toString() ?? "",
+		nombre: form.get("nombre")?.toString() ?? "",
+		categoria: form.get("categoria")?.toString() ?? "",
+		origen: form.get("origen")?.toString() ?? "",
+		tipo_envase: form.get("tipo_envase")?.toString() ?? "",
+		peso_g: Number(form.get("peso_g")),
+		codigo_origen: form.get("codigo_origen")?.toString() || null,
+		precio_publico: precioPublico,
+		precio_mayorista: precioMayorista,
+	});
 
-	if (error || !data) {
-		console.error("[productos.create]", error?.message);
-		return redirect("/productos?error=save");
+	if (error || !producto) {
+		return redirect(`/productos/nuevo?error=${encodeURIComponent(error ?? "save")}`);
 	}
 
-	return redirect(withSearch(productoFriendlyPath(data.nombre, data.id), { ok: "1" }));
+	return redirect(withSearch(productoFriendlyPath(producto.nombre, producto.id), { ok: "1" }));
 };

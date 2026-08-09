@@ -3,6 +3,8 @@ import type { SortState } from "@/stores/create-list-store";
 
 export type ProductoListFilters = {
 	q?: string;
+	/** Exact product id when picking from the search combobox. */
+	selectedId?: string;
 	categoria?: string;
 	soloActivos?: boolean;
 };
@@ -64,18 +66,31 @@ export async function fetchAllProductos(
 	};
 }
 
+/** True if `q` matches nombre, código, or either concatenation order. */
+export function productoMatchesQuery(row: Pick<ProductoListRow, "nombre" | "codigo">, q: string) {
+	const query = q.toLowerCase().trim();
+	if (!query) return true;
+	const nombre = row.nombre.toLowerCase();
+	const codigo = row.codigo.toLowerCase();
+	return (
+		nombre.includes(query) ||
+		codigo.includes(query) ||
+		`${nombre} ${codigo}`.includes(query) ||
+		`${codigo} ${nombre}`.includes(query)
+	);
+}
+
 export function filterProductos(
 	rows: ProductoListRow[],
 	filters: ProductoListFilters,
 ): ProductoListRow[] {
 	const q = filters.q?.toLowerCase().trim();
 	return rows.filter((row) => {
+		// Exact combobox pick wins over discrete filters.
+		if (filters.selectedId) return row.id === filters.selectedId;
 		if (filters.soloActivos !== false && !row.activo) return false;
 		if (filters.categoria && row.categoria !== filters.categoria) return false;
-		if (q) {
-			const hay = `${row.nombre} ${row.codigo}`.toLowerCase();
-			if (!hay.includes(q)) return false;
-		}
+		if (q && !productoMatchesQuery(row, q)) return false;
 		return true;
 	});
 }

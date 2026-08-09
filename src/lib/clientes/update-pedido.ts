@@ -7,6 +7,7 @@ export type ClienteModalDetail = {
 	cuit_dni: string | null;
 	tipo_cliente: string;
 	categoria: string;
+	condicion_pago: string;
 	direccion: string | null;
 	localidad: string | null;
 	contacto_telefono: string | null;
@@ -26,7 +27,7 @@ export async function fetchClienteModalDetail(
 	const { data, error } = await supabase
 		.from("clientes")
 		.select(
-			"id, razon_social, cuit_dni, tipo_cliente, categoria, direccion, localidad, contacto_telefono",
+			"id, razon_social, cuit_dni, tipo_cliente, categoria, condicion_pago, direccion, localidad, contacto_telefono",
 		)
 		.eq("id", id)
 		.single();
@@ -54,6 +55,7 @@ export async function updateClientePedido(
 			razon_social: input.razon_social.trim(),
 			tipo_cliente: input.tipo_cliente?.trim() ?? "minorista",
 			categoria: input.categoria?.trim() ?? "particular",
+			condicion_pago: input.condicion_pago?.trim() ?? "contado",
 			cuit_dni: input.cuit_dni?.trim() || null,
 			direccion: input.direccion?.trim() || null,
 			localidad: input.localidad?.trim() || null,

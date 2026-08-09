@@ -1,10 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CATEGORIAS_CLIENTE, TIPOS_CLIENTE } from "@/lib/domain/clientes";
+import {
+	CATEGORIAS_CLIENTE,
+	CONDICIONES_PAGO,
+	TIPOS_CLIENTE,
+} from "@/lib/domain/clientes";
 
 export type CreateClienteInput = {
 	razon_social: string;
 	tipo_cliente?: string;
 	categoria?: string;
+	condicion_pago?: string;
 	cuit_dni?: string | null;
 	direccion?: string | null;
 	localidad?: string | null;
@@ -24,9 +29,15 @@ export function validateCreateClienteInput(input: CreateClienteInput): string | 
 
 	const tipoCliente = input.tipo_cliente?.trim() ?? "minorista";
 	const categoria = input.categoria?.trim() ?? "particular";
+	const condicionPago = input.condicion_pago?.trim() ?? "contado";
 
 	if (!TIPOS_CLIENTE.includes(tipoCliente as (typeof TIPOS_CLIENTE)[number])) return "tipo";
-	if (!CATEGORIAS_CLIENTE.includes(categoria as (typeof CATEGORIAS_CLIENTE)[number])) return "categoria";
+	if (!CATEGORIAS_CLIENTE.includes(categoria as (typeof CATEGORIAS_CLIENTE)[number])) {
+		return "categoria";
+	}
+	if (!CONDICIONES_PAGO.includes(condicionPago as (typeof CONDICIONES_PAGO)[number])) {
+		return "condicion_pago";
+	}
 
 	return null;
 }
@@ -43,6 +54,7 @@ export async function createCliente(
 	const razonSocial = input.razon_social.trim();
 	const tipoCliente = input.tipo_cliente?.trim() ?? "minorista";
 	const categoria = input.categoria?.trim() ?? "particular";
+	const condicionPago = input.condicion_pago?.trim() ?? "contado";
 
 	const { data, error } = await supabase
 		.from("clientes")
@@ -50,6 +62,7 @@ export async function createCliente(
 			razon_social: razonSocial,
 			tipo_cliente: tipoCliente,
 			categoria,
+			condicion_pago: condicionPago,
 			cuit_dni: input.cuit_dni?.trim() || null,
 			direccion: input.direccion?.trim() || null,
 			localidad: input.localidad?.trim() || null,

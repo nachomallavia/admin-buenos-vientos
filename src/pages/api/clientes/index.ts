@@ -5,6 +5,7 @@ import {
 	CONDICIONES_PAGO,
 	TIPOS_CLIENTE,
 } from "@/lib/domain/clientes";
+import { clienteFriendlyPath, withSearch } from "@/lib/routing/friendly";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 type ClienteChange = {
@@ -115,6 +116,8 @@ export const POST: APIRoute = async ({ request, cookies, redirect, locals }) => 
 			razon_social: String(body.razon_social ?? ""),
 			tipo_cliente: body.tipo_cliente != null ? String(body.tipo_cliente) : undefined,
 			categoria: body.categoria != null ? String(body.categoria) : undefined,
+			condicion_pago:
+				body.condicion_pago != null ? String(body.condicion_pago) : undefined,
 			cuit_dni: body.cuit_dni != null ? String(body.cuit_dni) : null,
 			direccion: body.direccion != null ? String(body.direccion) : null,
 			localidad: body.localidad != null ? String(body.localidad) : null,
@@ -133,12 +136,20 @@ export const POST: APIRoute = async ({ request, cookies, redirect, locals }) => 
 		razon_social: form.get("razon_social")?.toString() ?? "",
 		tipo_cliente: form.get("tipo_cliente")?.toString(),
 		categoria: form.get("categoria")?.toString(),
+		condicion_pago: form.get("condicion_pago")?.toString(),
+		cuit_dni: form.get("cuit_dni")?.toString() || null,
+		direccion: form.get("direccion")?.toString() || null,
+		localidad: form.get("localidad")?.toString() || null,
+		contacto_telefono: form.get("contacto_telefono")?.toString() || null,
 	});
 
-	if (error === "missing") return redirect("/clientes?error=missing");
-	if (error === "tipo") return redirect("/clientes?error=tipo");
-	if (error === "categoria") return redirect("/clientes?error=categoria");
-	if (error || !cliente) return redirect("/clientes?error=save");
+	if (error === "missing") return redirect("/clientes/nuevo?error=missing");
+	if (error === "tipo") return redirect("/clientes/nuevo?error=tipo");
+	if (error === "categoria") return redirect("/clientes/nuevo?error=categoria");
+	if (error === "condicion_pago") return redirect("/clientes/nuevo?error=condicion_pago");
+	if (error || !cliente) return redirect("/clientes/nuevo?error=save");
 
-	return redirect("/clientes?ok=1");
+	return redirect(
+		withSearch(clienteFriendlyPath(cliente.razon_social, cliente.id), { ok: "1" }),
+	);
 };

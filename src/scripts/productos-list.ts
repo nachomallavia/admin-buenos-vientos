@@ -1,8 +1,14 @@
+import type { SelectChangeEvent } from "@/components/starwind/select";
 import { toast } from "@/components/starwind/toast";
 import { CATEGORIAS, ORIGENES, labelOrigen } from "@/lib/domain/productos";
 import type { ProductoListFilters, ProductoListRow } from "@/lib/productos/list";
 import { productoFriendlyPath } from "@/lib/routing/friendly";
 import { badgeClass, escapeHtml, qs } from "@/lib/ui/html";
+import {
+	onStarwindSelectChange,
+	setStarwindSelectTriggerLabel,
+	wireComboboxFilterReminder,
+} from "@/lib/ui/starwind-select";
 import {
 	applyFieldEdit,
 	batchPatch,
@@ -119,13 +125,56 @@ function renderTable() {
 	}
 }
 
-function readFiltersFromForm(form: HTMLFormElement): ProductoListFilters {
+function readDiscreteFilters(form: HTMLFormElement): Omit<ProductoListFilters, "q" | "selectedId"> {
 	const data = new FormData(form);
 	return {
-		q: data.get("q")?.toString()?.trim() || undefined,
 		categoria: data.get("categoria")?.toString()?.trim() || undefined,
 		soloActivos: data.get("activos")?.toString() !== "0",
 	};
+}
+
+function applyFilters(
+	form: HTMLFormElement,
+	patch: Pick<ProductoListFilters, "q" | "selectedId">,
+) {
+	const filters: ProductoListFilters = { ...readDiscreteFilters(form), ...patch };
+	productosStore.setFilters(filters);
+	syncUrlParams("/productos", {
+		q: filters.selectedId ? undefined : filters.q,
+		id: filters.selectedId,
+		categoria: filters.categoria,
+		activos: filters.soloActivos === false ? "0" : undefined,
+	});
+}
+
+const SEARCH_PLACEHOLDER = "Nombre o código";
+
+function wireSearchCombobox(form: HTMLFormElement) {
+	const selectRoot = qs<HTMLElement>("#q");
+
+	selectRoot.addEventListener("starwind-select:change", ((event: SelectChangeEvent) => {
+		const id = event.detail.value?.trim() || "";
+		// Combobox value is the product id — filter by id, not a rebuilt text query
+		// (codigo+nombre vs nombre+codigo previously made includes() fail).
+		applyFilters(
+			form,
+			id ? { selectedId: id, q: undefined } : { selectedId: undefined, q: undefined },
+		);
+		if (!id) setStarwindSelectTriggerLabel("q", SEARCH_PLACEHOLDER);
+	}) as EventListener);
+
+	const searchInput = selectRoot.querySelector<HTMLInputElement>('[data-slot="select-search"]');
+	searchInput?.addEventListener("input", () => {
+		applyFilters(form, {
+			q: searchInput.value.trim() || undefined,
+			selectedId: undefined,
+		});
+	});
+
+	wireComboboxFilterReminder("q", SEARCH_PLACEHOLDER, () => {
+		const { q, selectedId } = productosStore.$filters.get();
+		return { q, selectedId };
+	});
 }
 
 async function saveChanges() {
@@ -177,17 +226,13 @@ function init() {
 	});
 
 	const form = qs<HTMLFormElement>("#productos-filters");
-	const onFilterChange = () => {
-		const filters = readFiltersFromForm(form);
-		productosStore.setFilters(filters);
-		syncUrlParams("/productos", {
-			q: filters.q,
-			categoria: filters.categoria,
-			activos: filters.soloActivos === false ? "0" : undefined,
-		});
+	const applyDiscrete = () => {
+		const { q, selectedId } = productosStore.$filters.get();
+		applyFilters(form, { q, selectedId });
 	};
-	form.addEventListener("change", onFilterChange);
-	form.querySelector("#q")?.addEventListener("input", onFilterChange);
+	onStarwindSelectChange("categoria", applyDiscrete);
+	onStarwindSelectChange("activos", applyDiscrete);
+	wireSearchCombobox(form);
 
 	setupSortHeaders(qs("#productos-table"), productosStore.toggleSort, productosStore.$sort);
 	setupBeforeUnload(productosStore.$dirtyCount);

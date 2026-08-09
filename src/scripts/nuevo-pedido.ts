@@ -1,10 +1,14 @@
 import { wireDireccionPedidoModals } from "@/scripts/direccion-pedido-modal";
 import { applyClienteTipoVenta, wireClienteModal } from "@/scripts/cliente-modal";
 import { createPedidoDireccionController } from "@/scripts/pedido-direccion";
-import { getStarwindSelectValue } from "@/scripts/pedido-categoria-filter";
 import { formatMoney } from "@/lib/domain/format";
 import type { ClienteModalDetail } from "@/lib/clientes/update-pedido";
 import type { CatalogItem } from "@/lib/pedidos/detail";
+import {
+	getStarwindSelectValue,
+	onStarwindSelectChange,
+	setStarwindSelectDisabled,
+} from "@/lib/ui/starwind-select";
 import {
 	$items,
 	$totalPreview,
@@ -79,15 +83,11 @@ function render() {
 }
 
 function wireCreateHeader() {
-	const clienteSelect = qs<HTMLSelectElement>("#cliente_id");
-	const tipoVentaSelect = qs<HTMLSelectElement>("#tipo_venta");
-	const vendedorSelect = document.querySelector<HTMLSelectElement>("#vendedor_id");
-	const modalidadSelect = document.querySelector<HTMLSelectElement>("#modalidad_entrega");
 	const fechaInput = document.querySelector<HTMLInputElement>("#fecha_entrega_estimada");
 	const notasInput = document.querySelector<HTMLTextAreaElement>("#notas");
 
-	clienteSelect.addEventListener("change", () => {
-		const id = clienteSelect.value || null;
+	onStarwindSelectChange("cliente_id", ({ value, label }) => {
+		const id = value || null;
 		if (!id) {
 			setCliente(null);
 			return;
@@ -98,13 +98,13 @@ function wireCreateHeader() {
 			applyClienteTipoVenta(cached);
 			return;
 		}
-		const label = clienteSelect.selectedOptions[0]?.textContent?.trim() ?? "";
 		setCliente({
 			id,
-			razon_social: label,
+			razon_social: label.trim() || id,
 			cuit_dni: null,
 			tipo_cliente: "minorista",
 			categoria: "particular",
+			condicion_pago: "contado",
 			direccion: null,
 			localidad: null,
 			contacto_telefono: null,
@@ -117,28 +117,27 @@ function wireCreateHeader() {
 		});
 	});
 
-	tipoVentaSelect.addEventListener("change", () => {
-		const tipoVenta = tipoVentaSelect.value;
+	onStarwindSelectChange("tipo_venta", ({ value: tipoVenta }) => {
 		editPedidoField("tipo_venta", tipoVenta);
 		const errorEl = qs<HTMLElement>("#lineas-error");
 		errorEl.textContent = "";
 		if ($items.get().length === 0) return;
 
-		tipoVentaSelect.disabled = true;
+		setStarwindSelectDisabled("tipo_venta", true);
 		void recalculatePricesForTipoVenta(tipoVenta, fetchPrecio)
 			.then((result) => {
 				if (!result.ok) errorEl.textContent = result.message;
 			})
 			.finally(() => {
-				tipoVentaSelect.disabled = false;
+				setStarwindSelectDisabled("tipo_venta", false);
 			});
 	});
 
-	vendedorSelect?.addEventListener("change", () => {
-		editPedidoField("vendedor_id", vendedorSelect.value || null);
+	onStarwindSelectChange("vendedor_id", ({ value }) => {
+		editPedidoField("vendedor_id", value || null);
 	});
-	modalidadSelect?.addEventListener("change", () => {
-		editPedidoField("modalidad_entrega", modalidadSelect.value);
+	onStarwindSelectChange("modalidad_entrega", ({ value }) => {
+		editPedidoField("modalidad_entrega", value);
 	});
 	fechaInput?.addEventListener("change", () => {
 		editPedidoField("fecha_entrega_estimada", fechaInput.value || null);
@@ -164,7 +163,7 @@ function init() {
 	direccionModals =
 		wireDireccionPedidoModals({
 			onSaved: (direccionId) => {
-				const clienteId = getPedido().cliente?.id ?? qs<HTMLSelectElement>("#cliente_id").value;
+				const clienteId = getPedido().cliente?.id ?? getStarwindSelectValue("cliente_id");
 				if (!clienteId) return;
 				void direccionController.loadForCliente(clienteId, false, direccionId).then(() => {
 					direccionController.selectDireccion(direccionId);
@@ -182,7 +181,6 @@ function init() {
 	wireCreateHeader();
 
 	const cantidadInput = qs<HTMLInputElement>("#cantidad");
-	const tipoVentaSelect = qs<HTMLSelectElement>("#tipo_venta");
 	const addBtn = qs<HTMLButtonElement>("#add-linea");
 	const form = qs<HTMLFormElement>("#nuevo-pedido-form");
 	const errorEl = qs<HTMLElement>("#lineas-error");
@@ -195,7 +193,7 @@ function init() {
 		errorEl.textContent = "";
 		const presentacionId = getStarwindSelectValue("presentacion_id");
 		const cantidad = Number(cantidadInput.value);
-		const tipoVenta = tipoVentaSelect.value;
+		const tipoVenta = getStarwindSelectValue("tipo_venta");
 		const item = getCatalog().find((c) => c.presentacion_id === presentacionId);
 
 		if (!item || !Number.isFinite(cantidad) || cantidad <= 0) {

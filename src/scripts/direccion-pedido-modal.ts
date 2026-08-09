@@ -1,5 +1,10 @@
 import { DIRECCION_LEGACY_ID, DIRECCION_PRINCIPAL_ID } from "@/lib/clientes/direcciones";
 import type { DireccionEntregaDetail } from "@/lib/clientes/direcciones-crud";
+import {
+	getStarwindSelectRoot,
+	getStarwindSelectValue,
+	onStarwindSelectChange,
+} from "@/lib/ui/starwind-select";
 
 const ERROR_MESSAGES: Record<string, string> = {
 	missing: "Completá la dirección.",
@@ -42,7 +47,11 @@ function setCheckbox(name: string, checked: boolean, form: HTMLFormElement) {
 
 function setField(form: HTMLFormElement, name: string, value: string | null | undefined) {
 	const el = form.elements.namedItem(name);
-	if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) {
+	if (
+		el instanceof HTMLInputElement ||
+		el instanceof HTMLSelectElement ||
+		el instanceof HTMLTextAreaElement
+	) {
 		el.value = value ?? "";
 	}
 }
@@ -80,8 +89,9 @@ export type DireccionPedidoModalOptions = {
 };
 
 export function wireDireccionPedidoModals(opts: DireccionPedidoModalOptions = {}) {
-	const clienteSelect = qs<HTMLSelectElement>(`#${opts.clienteSelectId ?? "cliente_id"}`);
-	const direccionSelect = qs<HTMLSelectElement>(`#${opts.direccionSelectId ?? "direccion_select"}`);
+	const clienteSelectId = opts.clienteSelectId ?? "cliente_id";
+	const direccionSelectId = opts.direccionSelectId ?? "direccion_select";
+	const clienteRoot = getStarwindSelectRoot(clienteSelectId);
 	const createForm = qs<HTMLFormElement>("#nueva-direccion-form");
 	const editForm = qs<HTMLFormElement>("#editar-direccion-form");
 	const createError = qs<HTMLElement>("#nueva-direccion-error");
@@ -89,19 +99,17 @@ export function wireDireccionPedidoModals(opts: DireccionPedidoModalOptions = {}
 	const btnCreate = qs<HTMLButtonElement>("#btn-nueva-direccion");
 	const btnEdit = qs<HTMLButtonElement>("#btn-editar-direccion");
 
-	if (!clienteSelect || !createForm || !editForm) return;
+	if (!clienteRoot || !createForm || !editForm) return;
 
-	const clienteEl = clienteSelect;
-	const direccionEl = direccionSelect;
 	const createFormEl = createForm;
 	const editFormEl = editForm;
 
 	function getClienteId() {
-		return clienteEl.value;
+		return getStarwindSelectValue(clienteSelectId);
 	}
 
 	function getSelectedDireccionId() {
-		return direccionEl?.value ?? "";
+		return getStarwindSelectValue(direccionSelectId);
 	}
 
 	function updateButtons() {
@@ -166,7 +174,8 @@ export function wireDireccionPedidoModals(opts: DireccionPedidoModalOptions = {}
 
 			if (!res.ok || !data.direccion) {
 				if (editError) {
-					editError.textContent = ERROR_MESSAGES[data.error ?? "not_found"] ?? ERROR_MESSAGES.not_found;
+					editError.textContent =
+						ERROR_MESSAGES[data.error ?? "not_found"] ?? ERROR_MESSAGES.not_found;
 				}
 				openDialog("editar-direccion-dialog");
 				return;
@@ -193,8 +202,8 @@ export function wireDireccionPedidoModals(opts: DireccionPedidoModalOptions = {}
 			trigger.addEventListener("click", resetCreateForm);
 		});
 
-	clienteEl.addEventListener("change", updateButtons);
-	direccionEl?.addEventListener("change", updateButtons);
+	onStarwindSelectChange(clienteSelectId, updateButtons);
+	onStarwindSelectChange(direccionSelectId, updateButtons);
 	updateButtons();
 
 	createFormEl.addEventListener("submit", async (event) => {

@@ -124,7 +124,7 @@ export async function fetchPedidoDetail(
 			`
 			*,
 			clientes (
-				id, razon_social, cuit_dni, tipo_cliente, categoria,
+				id, razon_social, cuit_dni, tipo_cliente, categoria, condicion_pago,
 				direccion, localidad, contacto_telefono
 			),
 			vendedores ( id, nombre )
@@ -152,6 +152,7 @@ export async function fetchPedidoDetail(
 				cuit_dni: clienteRaw.cuit_dni ?? null,
 				tipo_cliente: clienteRaw.tipo_cliente,
 				categoria: clienteRaw.categoria,
+				condicion_pago: clienteRaw.condicion_pago ?? "contado",
 				direccion: clienteRaw.direccion ?? null,
 				localidad: clienteRaw.localidad ?? null,
 				contacto_telefono: clienteRaw.contacto_telefono ?? null,

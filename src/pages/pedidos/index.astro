@@ -4,9 +4,13 @@ import { Button } from "@/components/starwind/button";
 import { Input } from "@/components/starwind/input";
 import { Label } from "@/components/starwind/label";
 import {
-	NativeSelect,
-	NativeSelectOption,
-} from "@/components/starwind/native-select";
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/starwind/select";
 import {
 	Table,
 	TableBody,
@@ -50,31 +54,39 @@ const boot = {
 <AdminLayout title="Pedidos" pantalla="pedidos">
 	<form id="pedidos-filters" class="flex flex-col gap-2 md:flex-row md:gap-3 flex-wrap justify-between">
 		<div class="flex flex-wrap gap-2">
-		<div class="list-filter-select flex flex-col gap-1">
+		<div class="list-filter-select flex min-w-36 flex-col gap-1">
 			<Label for="estado">Estado</Label>
-			<NativeSelect id="estado" name="estado" size="md" class="w-full py-4">
-				<NativeSelectOption value="">Todos</NativeSelectOption>
-				{
-					ESTADOS_PEDIDO.map((e) => (
-						<NativeSelectOption value={e} selected={filters.estado === e}>
-							{labelEstado(e)}
-						</NativeSelectOption>
-					))
-				}
-			</NativeSelect>
+			<Select id="estado" name="estado" defaultValue={filters.estado ?? ""} class="w-full">
+				<SelectTrigger class="w-full">
+					<SelectValue placeholder="Todos" />
+				</SelectTrigger>
+				<SelectContent>
+					<SelectGroup>
+						<SelectItem value="">Todos</SelectItem>
+						{
+							ESTADOS_PEDIDO.map((e) => (
+								<SelectItem value={e}>{labelEstado(e)}</SelectItem>
+							))
+						}
+					</SelectGroup>
+				</SelectContent>
+			</Select>
 		</div>
-		<div class="list-filter-select flex flex-col gap-1">
+		<div class="list-filter-select flex min-w-36 flex-col gap-1">
 			<Label for="tipo_venta">Tipo</Label>
-			<NativeSelect id="tipo_venta" name="tipo_venta" size="md" class="w-full py-4">
-				<NativeSelectOption value="">Todos</NativeSelectOption>
-				{
-					TIPOS_VENTA.map((t) => (
-						<NativeSelectOption value={t} selected={filters.tipo_venta === t}>
-							{t}
-						</NativeSelectOption>
-					))
-				}
-			</NativeSelect>
+			<Select id="tipo_venta" name="tipo_venta" defaultValue={filters.tipo_venta ?? ""} class="w-full">
+				<SelectTrigger class="w-full">
+					<SelectValue placeholder="Todos" />
+				</SelectTrigger>
+				<SelectContent>
+					<SelectGroup>
+						<SelectItem value="">Todos</SelectItem>
+						{TIPOS_VENTA.map((t) => (
+							<SelectItem value={t}>{t}</SelectItem>
+						))}
+					</SelectGroup>
+				</SelectContent>
+			</Select>
 		</div>
 		<div class="flex flex-col gap-1">
 			<Label for="desde">Desde</Label>
@@ -86,7 +98,7 @@ const boot = {
 		</div>
 	</div>
 		<div class="flex items-end gap-2">
-			<Button href="/pedidos" variant="outline">Actualizar lista</Button>
+			<Button href="/pedidos" variant="outline">Limpiar filtros</Button>
 			{completo && <Button href="/pedidos/nuevo">Nuevo pedido</Button>}
 		</div>
 	</form>
