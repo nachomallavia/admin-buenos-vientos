@@ -1,0 +1,171 @@
+---
+import { Button } from "@/components/starwind/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/starwind/card";
+import { Input } from "@/components/starwind/input";
+import { Label } from "@/components/starwind/label";
+import {
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectSearch,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/starwind/select";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@/components/starwind/table";
+import type { CatalogItem } from "@/lib/pedidos/detail";
+
+interface Props {
+	mode: "create" | "edit";
+	catalog: CatalogItem[];
+	editable?: boolean;
+	initialTotal?: string;
+	emptyMessage?: string;
+}
+
+const {
+	mode,
+	catalog,
+	editable: editableProp,
+	initialTotal = "$ 0",
+	emptyMessage = mode === "create" ? "Sin ítems todavía." : "Cargando…",
+} = Astro.props;
+
+const categorias = catalog.reduce((acc, item: CatalogItem) => {
+	if (!acc.find((c) => c.id === item.producto_codigo)) {
+		acc.push({ nombre: item.nombre, id: item.producto_codigo });
+	}
+	return acc;
+}, [] as { nombre: string; id: string }[]);
+const selectedCategoriaId = categorias[0]?.id ?? "";
+const presentacionesIniciales = catalog.filter(
+	(c) => c.producto_codigo === selectedCategoriaId,
+);
+const editable = editableProp ?? mode === "create";
+const colSpan = editable ? 5 : 4;
+---
+
+<Card class="lg:col-span-2">
+	<CardHeader>
+		<CardTitle>Ítems</CardTitle>
+	</CardHeader>
+	<CardContent class="grid gap-8">
+		{
+			editable && (
+				<div class="grid gap-3 md:grid-cols-4">
+					<div class="grid gap-1.5 md:col-span-2">
+						<Label for="categoria_id">Categoría</Label>
+						<Select
+							id="categoria_id"
+							name="categoria_id"
+							defaultValue={selectedCategoriaId}
+							class="w-full"
+						>
+							<SelectTrigger class="w-full">
+								<SelectValue placeholder="Seleccionar categoría" />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectSearch
+									placeholder="Buscar categoría..."
+									emptyText="No se encontraron categorías."
+								/>
+								<SelectGroup>
+									{
+										categorias.map((c) => (
+											<SelectItem value={c.id}>
+												{c.id} · {c.nombre}
+											</SelectItem>
+										))
+									}
+								</SelectGroup>
+							</SelectContent>
+						</Select>
+					</div>
+					<div class="grid gap-1.5">
+						<Label for="presentacion_id">Presentación</Label>
+						<Select
+							id="presentacion_id"
+							name="presentacion_id"
+							defaultValue={presentacionesIniciales[0]?.presentacion_id ?? ""}
+							class="w-full"
+							data-catalog={JSON.stringify(
+								catalog.map((c) => ({
+									value: c.presentacion_id,
+									text: c.sku,
+									productoCodigo: c.producto_codigo,
+								})),
+							)}
+						>
+							<SelectTrigger class="w-full">
+								<SelectValue placeholder="Seleccionar presentación" />
+							</SelectTrigger>
+							<SelectContent>
+								<div id="presentacion-options">
+									{
+										presentacionesIniciales.map((c) => (
+											<SelectItem value={c.presentacion_id}>{c.sku}</SelectItem>
+										))
+									}
+								</div>
+							</SelectContent>
+						</Select>
+					</div>
+					<div class="grid gap-1.5">
+						<Label for="cantidad">Cantidad</Label>
+						<Input id="cantidad" type="number" min="1" step="1" value="1" />
+					</div>
+					<div class="flex items-end col-span-4">
+						<Button id="add-linea" type="button" variant="outline" class="w-full">
+							Agregar a lista de ítems
+						</Button>
+					</div>
+				</div>
+			)
+		}
+
+		<p id="lineas-error" class="text-error text-sm" aria-live="polite"></p>
+
+		<div class="overflow-x-auto rounded-lg border">
+			<Table>
+				<TableHeader class="bg-muted">
+					<TableRow>
+						<TableHead>Producto</TableHead>
+						<TableHead class="text-right">Cant.</TableHead>
+						<TableHead class="text-right">P. unit.</TableHead>
+						<TableHead class="text-right">Subtotal</TableHead>
+						{editable && <TableHead></TableHead>}
+					</TableRow>
+				</TableHeader>
+				<TableBody id="items-body">
+					<TableRow>
+						<TableCell colspan={colSpan} class="text-muted-foreground text-center">
+							{emptyMessage}
+						</TableCell>
+					</TableRow>
+				</TableBody>
+			</Table>
+		</div>
+
+		<div class="flex items-center justify-between gap-3">
+			<div>
+				<p class="text-lg font-semibold">
+					Total: <span id="pedido-total">{initialTotal}</span>
+				</p>
+			</div>
+			<slot name="actions" />
+		</div>
+	</CardContent>
+</Card>
+
+<script>
+	import { wireCategoriaPresentacionFilter } from "@/scripts/pedido-categoria-filter";
+
+	wireCategoriaPresentacionFilter();
+</script>

@@ -1,0 +1,338 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { Alert, AlertDescription, AlertTitle } from "@/components/starwind/alert";
+import { Badge } from "@/components/starwind/badge";
+import { Button } from "@/components/starwind/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/starwind/card";
+import { Checkbox } from "@/components/starwind/checkbox";
+import { Input } from "@/components/starwind/input";
+import { Label } from "@/components/starwind/label";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@/components/starwind/native-select";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@/components/starwind/table";
+import PaintFriendlyUrl from "@/components/routing/PaintFriendlyUrl.astro";
+import { puedeAcceder } from "@/lib/auth/perfil";
+import { formatDate, formatMoney } from "@/lib/domain/format";
+import {
+	CATEGORIAS,
+	ORIGENES,
+	TIPOS_ENVASE,
+	labelOrigen,
+} from "@/lib/domain/productos";
+import { productoFriendlyPath } from "@/lib/routing/friendly";
+
+if (!puedeAcceder(Astro.locals.perfil, "productos")) {
+	return Astro.redirect("/sin-acceso");
+}
+
+const id = Astro.params.id!;
+const ok = Astro.url.searchParams.get("ok");
+const error = Astro.url.searchParams.get("error");
+const completo = Astro.locals.perfil?.permisos.productos === "completo";
+
+const { data: producto, error: prodError } = await Astro.locals.supabase
+	.from("productos")
+	.select("*")
+	.eq("id", id)
+	.single();
+
+if (prodError || !producto) {
+	return Astro.redirect("/productos");
+}
+
+const { data: presentaciones } = await Astro.locals.supabase
+	.from("presentaciones")
+	.select("id, sku, tipo_envase, peso_g, codigo_origen, activo")
+	.eq("producto_id", id)
+	.order("sku");
+
+const presentacionIds = (presentaciones ?? []).map((p) => p.id);
+
+const { data: precios } = presentacionIds.length
+	? await Astro.locals.supabase
+			.from("precios")
+			.select(
+				"id, presentacion_id, tipo_venta, precio, incluye_iva, vigente_desde, vigente_hasta",
+			)
+			.in("presentacion_id", presentacionIds)
+			.order("vigente_desde", { ascending: false })
+	: { data: [] as never[] };
+
+function preciosDe(presentacionId: string, tipo: "publico" | "mayorista") {
+	return (precios ?? []).filter(
+		(p) => p.presentacion_id === presentacionId && p.tipo_venta === tipo,
+	);
+}
+
+function vigente(presentacionId: string, tipo: "publico" | "mayorista") {
+	return preciosDe(presentacionId, tipo).find((p) => p.vigente_hasta == null) ?? null;
+}
+---
+
+<AdminLayout title={`${producto.codigo} · ${producto.nombre}`} pantalla="productos">
+	{
+		ok && (
+			<Alert variant="success">
+				<AlertTitle>Guardado</AlertTitle>
+				<AlertDescription>Los cambios se aplicaron correctamente.</AlertDescription>
+			</Alert>
+		)
+	}
+	{
+		error && (
+			<Alert variant="error">
+				<AlertTitle>No se pudo guardar</AlertTitle>
+				<AlertDescription>Revisá los datos e intentá de nuevo ({error}).</AlertDescription>
+			</Alert>
+		)
+	}
+
+	<div class="grid gap-6 lg:grid-cols-3">
+		<Card class="lg:col-span-1">
+			<CardHeader>
+				<CardTitle>Producto</CardTitle>
+			</CardHeader>
+			<CardContent>
+				{
+					completo ? (
+						<form method="post" action={`/api/productos/${producto.id}`} class="grid gap-3">
+							<div class="grid gap-1.5">
+								<Label for="codigo">Código</Label>
+								<Input id="codigo" value={producto.codigo} disabled />
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="nombre">Nombre</Label>
+								<Input id="nombre" name="nombre" value={producto.nombre} required />
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="categoria">Categoría</Label>
+								<NativeSelect id="categoria" name="categoria">
+									{CATEGORIAS.map((c) => (
+										<NativeSelectOption value={c} selected={producto.categoria === c}>
+											{c}
+										</NativeSelectOption>
+									))}
+								</NativeSelect>
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="origen">Origen</Label>
+								<NativeSelect id="origen" name="origen">
+									{ORIGENES.map((o) => (
+										<NativeSelectOption value={o} selected={producto.origen === o}>
+											{labelOrigen(o)}
+										</NativeSelectOption>
+									))}
+								</NativeSelect>
+							</div>
+							<label class="flex items-center gap-2 text-sm">
+								<Checkbox name="activo" checked={producto.activo} />
+								Activo
+							</label>
+							<Button type="submit">Guardar producto</Button>
+						</form>
+					) : (
+						<div class="grid gap-2 text-sm">
+							<p>
+								<span class="text-muted-foreground">Código:</span> {producto.codigo}
+							</p>
+							<p>
+								<span class="text-muted-foreground">Nombre:</span> {producto.nombre}
+							</p>
+							<p class="capitalize">
+								<span class="text-muted-foreground">Categoría:</span> {producto.categoria}
+							</p>
+							<p class="capitalize">
+								<span class="text-muted-foreground">Origen:</span> {labelOrigen(producto.origen)}
+							</p>
+							<Badge variant={producto.activo ? "success" : "secondary"}>
+								{producto.activo ? "activo" : "inactivo"}
+							</Badge>
+						</div>
+					)
+				}
+			</CardContent>
+		</Card>
+
+		<div class="grid gap-6 lg:col-span-2">
+			<Card>
+				<CardHeader>
+					<CardTitle>Presentaciones y precios vigentes</CardTitle>
+				</CardHeader>
+				<CardContent class="grid gap-4">
+					<div class="overflow-x-auto rounded-lg border">
+						<Table>
+							<TableHeader>
+								<TableRow>
+									<TableHead>SKU</TableHead>
+									<TableHead>Envase</TableHead>
+									<TableHead>Peso</TableHead>
+									<TableHead>Público</TableHead>
+									<TableHead>Mayorista</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{
+									(presentaciones ?? []).length === 0 ? (
+										<TableRow>
+											<TableCell colspan={5} class="text-muted-foreground text-center">
+												Sin presentaciones.
+											</TableCell>
+										</TableRow>
+									) : (
+										(presentaciones ?? []).map((pres) => {
+											const pub = vigente(pres.id, "publico");
+											const may = vigente(pres.id, "mayorista");
+											return (
+												<TableRow>
+													<TableCell class="font-medium">
+														{pres.sku}
+														{!pres.activo && (
+															<Badge variant="secondary" class="ml-2">
+																off
+															</Badge>
+														)}
+													</TableCell>
+													<TableCell class="capitalize">{pres.tipo_envase}</TableCell>
+													<TableCell>{pres.peso_g} g</TableCell>
+													<TableCell>{formatMoney(pub?.precio)}</TableCell>
+													<TableCell>{formatMoney(may?.precio)}</TableCell>
+												</TableRow>
+											);
+										})
+									)
+								}
+							</TableBody>
+						</Table>
+					</div>
+
+					{
+						completo && (
+							<>
+								<form
+									method="post"
+									action="/api/presentaciones"
+									class="grid gap-3 rounded-lg border p-4 md:grid-cols-4"
+								>
+									<input type="hidden" name="producto_id" value={producto.id} />
+									<div class="grid gap-1.5">
+										<Label for="tipo_envase">Envase</Label>
+										<NativeSelect id="tipo_envase" name="tipo_envase" required>
+											{TIPOS_ENVASE.map((t) => (
+												<NativeSelectOption value={t}>{t}</NativeSelectOption>
+											))}
+										</NativeSelect>
+									</div>
+									<div class="grid gap-1.5">
+										<Label for="peso_g">Peso (g)</Label>
+										<Input id="peso_g" name="peso_g" type="number" min="1" required />
+									</div>
+									<div class="grid gap-1.5">
+										<Label for="codigo_origen">Código origen</Label>
+										<Input id="codigo_origen" name="codigo_origen" />
+									</div>
+									<div class="flex items-end">
+										<Button type="submit" variant="outline">
+											Agregar presentación
+										</Button>
+									</div>
+								</form>
+
+								<form
+									method="post"
+									action="/api/precios"
+									class="grid gap-3 rounded-lg border p-4 md:grid-cols-4"
+								>
+									<input type="hidden" name="producto_id" value={producto.id} />
+									<div class="grid gap-1.5 md:col-span-2">
+										<Label for="presentacion_id">Presentación</Label>
+										<NativeSelect id="presentacion_id" name="presentacion_id" required>
+											{(presentaciones ?? []).map((p) => (
+												<NativeSelectOption value={p.id}>{p.sku}</NativeSelectOption>
+											))}
+										</NativeSelect>
+									</div>
+									<div class="grid gap-1.5">
+										<Label for="tipo_venta">Tipo</Label>
+										<NativeSelect id="tipo_venta" name="tipo_venta" required>
+											<NativeSelectOption value="publico">Público (c/IVA)</NativeSelectOption>
+											<NativeSelectOption value="mayorista">Mayorista (s/IVA)</NativeSelectOption>
+										</NativeSelect>
+									</div>
+									<div class="grid gap-1.5">
+										<Label for="precio">Nuevo precio</Label>
+										<Input id="precio" name="precio" type="number" min="0" step="0.01" required />
+									</div>
+									<input type="hidden" name="incluye_iva" value="true" />
+									<div class="md:col-span-4">
+										<Button type="submit">Actualizar precio (cierra vigencia anterior)</Button>
+									</div>
+								</form>
+							</>
+						)
+					}
+				</CardContent>
+			</Card>
+
+			<Card>
+				<CardHeader>
+					<CardTitle>Historial de precios</CardTitle>
+				</CardHeader>
+				<CardContent class="overflow-x-auto">
+					<Table>
+						<TableHeader>
+							<TableRow>
+								<TableHead>SKU</TableHead>
+								<TableHead>Tipo</TableHead>
+								<TableHead>Precio</TableHead>
+								<TableHead>Desde</TableHead>
+								<TableHead>Hasta</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{
+								(precios ?? []).length === 0 ? (
+									<TableRow>
+										<TableCell colspan={5} class="text-muted-foreground text-center">
+											Sin historial.
+										</TableCell>
+									</TableRow>
+								) : (
+									(precios ?? []).map((pr) => {
+										const sku =
+											(presentaciones ?? []).find((p) => p.id === pr.presentacion_id)?.sku ??
+											"—";
+										return (
+											<TableRow>
+												<TableCell>{sku}</TableCell>
+												<TableCell class="capitalize">{pr.tipo_venta}</TableCell>
+												<TableCell>{formatMoney(pr.precio)}</TableCell>
+												<TableCell>{formatDate(pr.vigente_desde)}</TableCell>
+												<TableCell>
+													{pr.vigente_hasta ? (
+														formatDate(pr.vigente_hasta)
+													) : (
+														<Badge variant="success">vigente</Badge>
+													)}
+												</TableCell>
+											</TableRow>
+										);
+									})
+								)
+							}
+						</TableBody>
+					</Table>
+				</CardContent>
+			</Card>
+		</div>
+	</div>
+	<PaintFriendlyUrl friendlyPath={productoFriendlyPath(producto.nombre, producto.id)} />
+</AdminLayout>

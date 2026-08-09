@@ -1,0 +1,27 @@
+---
+interface Props {
+	friendlyPath: string;
+}
+
+const { friendlyPath } = Astro.props;
+---
+
+<script is:inline define:vars={{ friendlyPath }}>
+	(() => {
+		const UUID_RE =
+			/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+		if (!UUID_RE.test(window.location.pathname)) return;
+
+		const target = new URL(friendlyPath, window.location.origin);
+		const current = new URL(window.location.href);
+		for (const [key, value] of current.searchParams.entries()) {
+			if (!target.searchParams.has(key)) {
+				target.searchParams.set(key, value);
+			}
+		}
+		const next = target.pathname + target.search + current.hash;
+		if (window.location.pathname + window.location.search + window.location.hash !== next) {
+			history.replaceState(null, "", next);
+		}
+	})();
+</script>

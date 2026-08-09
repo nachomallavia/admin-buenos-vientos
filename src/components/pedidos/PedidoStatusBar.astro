@@ -1,0 +1,26 @@
+---
+import { Badge } from "@/components/starwind/badge";
+import { estadoBadgeVariant, labelEstado } from "@/lib/domain/pedidos";
+import type { PedidoHeaderDetail } from "@/lib/pedidos/detail";
+
+interface Props {
+	pedido: PedidoHeaderDetail;
+}
+
+const { pedido } = Astro.props;
+---
+
+<div class="flex flex-wrap items-center justify-between gap-3">
+	<div class="flex flex-wrap items-center gap-2">
+		<Badge variant={estadoBadgeVariant(pedido.estado)}>{labelEstado(pedido.estado)}</Badge>
+		<Badge variant="outline" class="capitalize">{pedido.tipo_venta}</Badge>
+		<Badge
+			id="pedido-contingencias-badge"
+			variant="warning"
+			class={pedido.tiene_contingencias_activas ? "" : "hidden"}
+		>
+			Contingencias activas
+		</Badge>
+	</div>
+	<a href="/pedidos" class="text-muted-foreground text-sm hover:underline">← Volver</a>
+</div>

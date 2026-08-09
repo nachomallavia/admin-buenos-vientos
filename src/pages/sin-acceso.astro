@@ -1,0 +1,22 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { Alert, AlertDescription, AlertTitle } from "@/components/starwind/alert";
+import { Button } from "@/components/starwind/button";
+---
+
+<Layout title="Sin acceso">
+	<div class="flex min-h-dvh items-center justify-center p-4">
+		<div class="grid w-full max-w-md gap-4">
+			<Alert variant="warning">
+				<AlertTitle>Cuenta sin perfil</AlertTitle>
+				<AlertDescription>
+					Tu usuario de Auth existe, pero no hay una fila en <code>usuarios</code> vinculada.
+					Pedile a un admin que te asigne rol en Supabase.
+				</AlertDescription>
+			</Alert>
+			<form method="post" action="/api/auth/signout">
+				<Button type="submit" variant="outline" class="w-full">Cerrar sesión</Button>
+			</form>
+		</div>
+	</div>
+</Layout>

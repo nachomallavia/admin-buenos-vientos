@@ -1,0 +1,144 @@
+{
+	"version": 3,
+	"routes": [
+		{
+			"handle": "filesystem"
+		},
+		{
+			"src": "^/_astro/(.*)$",
+			"headers": {
+				"cache-control": "public, max-age=31536000, immutable"
+			},
+			"continue": true
+		},
+		{
+			"src": "^/_server-islands/([^/]+?)/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/_image/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/auth/signin/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/auth/signout/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/catalogo/precio/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/clientes/([^/]+?)/direcciones/manage/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/clientes/([^/]+?)/direcciones/([^/]+?)/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/clientes/([^/]+?)/direcciones/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/clientes/([^/]+?)/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/clientes/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/pedidos/contingencias/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/pedidos/create/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/pedidos/estado/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/pedidos/([^/]+?)/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/pedidos/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/precios/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/presentaciones/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/productos/([^/]+?)/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/api/productos/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/clientes/([^/]+?)/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/clientes/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/login/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/pedidos/nuevo/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/pedidos/([^/]+?)/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/pedidos/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/produccion/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/productos/([^/]+?)/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/productos/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/sin-acceso/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/404/?$",
+			"dest": "_render"
+		},
+		{
+			"src": "^/.*$",
+			"dest": "_render",
+			"status": 404
+		}
+	]
+}

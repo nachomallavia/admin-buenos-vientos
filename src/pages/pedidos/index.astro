@@ -1,0 +1,165 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { Button } from "@/components/starwind/button";
+import { Input } from "@/components/starwind/input";
+import { Label } from "@/components/starwind/label";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@/components/starwind/native-select";
+import {
+	Table,
+	TableBody,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@/components/starwind/table";
+import { puedeAcceder } from "@/lib/auth/perfil";
+import { ESTADOS_PEDIDO, TIPOS_VENTA, labelEstado } from "@/lib/domain/pedidos";
+import { fetchAllPedidos } from "@/lib/pedidos/list";
+
+if (!puedeAcceder(Astro.locals.perfil, "pedidos")) {
+	return Astro.redirect("/sin-acceso");
+}
+
+const filters = {
+	estado: Astro.url.searchParams.get("estado")?.trim() || undefined,
+	tipo_venta: Astro.url.searchParams.get("tipo_venta")?.trim() || undefined,
+	desde: Astro.url.searchParams.get("desde")?.trim() || undefined,
+	hasta: Astro.url.searchParams.get("hasta")?.trim() || undefined,
+};
+
+const completo = Astro.locals.perfil?.permisos.pedidos === "completo";
+const { rows, error } = await fetchAllPedidos(Astro.locals.supabase);
+if (error) console.error("[pedidos.list]", error);
+
+const { data: vendedores } = await Astro.locals.supabase
+	.from("vendedores")
+	.select("id, nombre")
+	.eq("activo", true)
+	.order("nombre");
+
+const boot = {
+	rows,
+	filters,
+	canEdit: completo,
+	vendedores: vendedores ?? [],
+};
+---
+
+<AdminLayout title="Pedidos" pantalla="pedidos">
+	<form id="pedidos-filters" class="flex flex-col gap-2 md:flex-row md:gap-3 flex-wrap justify-between">
+		<div class="flex flex-wrap gap-2">
+		<div class="list-filter-select flex flex-col gap-1">
+			<Label for="estado">Estado</Label>
+			<NativeSelect id="estado" name="estado" size="md" class="w-full py-4">
+				<NativeSelectOption value="">Todos</NativeSelectOption>
+				{
+					ESTADOS_PEDIDO.map((e) => (
+						<NativeSelectOption value={e} selected={filters.estado === e}>
+							{labelEstado(e)}
+						</NativeSelectOption>
+					))
+				}
+			</NativeSelect>
+		</div>
+		<div class="list-filter-select flex flex-col gap-1">
+			<Label for="tipo_venta">Tipo</Label>
+			<NativeSelect id="tipo_venta" name="tipo_venta" size="md" class="w-full py-4">
+				<NativeSelectOption value="">Todos</NativeSelectOption>
+				{
+					TIPOS_VENTA.map((t) => (
+						<NativeSelectOption value={t} selected={filters.tipo_venta === t}>
+							{t}
+						</NativeSelectOption>
+					))
+				}
+			</NativeSelect>
+		</div>
+		<div class="flex flex-col gap-1">
+			<Label for="desde">Desde</Label>
+			<Input id="desde" name="desde" type="date" value={filters.desde ?? ""} />
+		</div>
+		<div class="flex flex-col gap-1">
+			<Label for="hasta">Hasta</Label>
+			<Input id="hasta" name="hasta" type="date" value={filters.hasta ?? ""} />
+		</div>
+	</div>
+		<div class="flex items-end gap-2">
+			<Button href="/pedidos" variant="outline">Actualizar lista</Button>
+			{completo && <Button href="/pedidos/nuevo">Nuevo pedido</Button>}
+		</div>
+	</form>
+
+	<p id="pedidos-count" class="text-muted-foreground text-sm">{rows.length} pedidos</p>
+
+	<div id="pedidos-table" class="overflow-x-auto rounded-lg border">
+		<Table>
+			<TableHeader>
+				<TableRow>
+					{
+						completo && (
+							<TableHead class="w-10">
+								<input
+									type="checkbox"
+									id="list-select-all"
+									class="border-input size-4 shrink-0 cursor-pointer rounded-sm border accent-primary"
+									aria-label="Seleccionar visibles"
+								/>
+							</TableHead>
+						)
+					}
+					<TableHead data-sort-key="numero" class="cursor-pointer select-none">Nº</TableHead>
+					<TableHead data-sort-key="created_at" class="cursor-pointer select-none">Fecha</TableHead>
+					<TableHead data-sort-key="cliente_nombre" class="cursor-pointer select-none">Cliente</TableHead>
+					<TableHead data-sort-key="tipo_venta" class="cursor-pointer select-none">Tipo</TableHead>
+					<TableHead data-sort-key="estado" class="cursor-pointer select-none">Estado</TableHead>
+					<!-- <TableHead data-sort-key="vendedor_nombre" class="cursor-pointer select-none">Vendedor</TableHead> -->
+					<TableHead data-sort-key="fecha_entrega_estimada" class="cursor-pointer select-none">Entrega est.</TableHead>
+					<TableHead data-sort-key="total" class="cursor-pointer select-none text-right">Total</TableHead>
+				</TableRow>
+			</TableHeader>
+			<TableBody id="pedidos-body">
+				<tr>
+					<td colspan={completo ? 9 : 8} class="text-muted-foreground p-4 text-center">Cargando…</td>
+				</tr>
+			</TableBody>
+		</Table>
+	</div>
+
+	<div
+		id="list-save-bar"
+		class="bg-background fixed bottom-4 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-4 rounded-lg border px-4 py-3 shadow-lg"
+	>
+		<span id="list-dirty-count" class="text-sm">0 cambios sin guardar</span>
+		<button
+			id="list-revert-btn"
+			type="button"
+			class="border-input hover:bg-muted inline-flex h-9 items-center rounded-md border px-4 text-sm"
+		>
+			Descartar
+		</button>
+		<button
+			id="list-save-btn"
+			type="button"
+			class="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center rounded-md px-4 text-sm font-medium"
+		>
+			Guardar
+		</button>
+	</div>
+
+	<script is:inline id="pedidos-boot" type="application/json" set:html={JSON.stringify(boot)} />
+	<script>
+		import "@/scripts/pedidos-list.ts";
+	</script>
+</AdminLayout>
+
+<style>
+	[data-sort-key][data-sort-active="true"]::after {
+		content: " ↑";
+		font-size: 0.75rem;
+	}
+	[data-sort-key][data-sort-active="true"][data-sort-dir="desc"]::after {
+		content: " ↓";
+	}
+</style>

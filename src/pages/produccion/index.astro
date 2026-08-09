@@ -1,0 +1,14 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { puedeAcceder } from "@/lib/auth/perfil";
+
+if (!puedeAcceder(Astro.locals.perfil, "produccion") && !puedeAcceder(Astro.locals.perfil, "pedidos")) {
+	return Astro.redirect("/sin-acceso");
+}
+---
+
+<AdminLayout title="Producción" pantalla="produccion">
+	<p class="text-muted-foreground text-sm">
+		Panel simplificado con Realtime — próximo paso (BUE-12).
+	</p>
+</AdminLayout>

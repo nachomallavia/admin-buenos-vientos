@@ -1,0 +1,55 @@
+---
+import { Button } from "@/components/starwind/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/starwind/card";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@/components/starwind/table";
+
+interface Props {
+	completo: boolean;
+}
+
+const { completo } = Astro.props;
+const colSpan = completo ? 6 : 5;
+---
+
+<Card class="bg-muted/50">
+	<CardHeader class="flex flex-row items-center justify-between gap-3">
+		<CardTitle>Contingencias</CardTitle>
+		{
+			completo && (
+				<Button id="btn-crear-contingencia" type="button" variant="outline" size="sm">
+					Reportar contingencia
+				</Button>
+			)
+		}
+	</CardHeader>
+	<CardContent>
+		<div class="overflow-x-auto rounded-lg border bg-background">
+			<Table>
+				<TableHeader>
+					<TableRow>
+						<TableHead>Contingencia</TableHead>
+						<TableHead>Descripción</TableHead>
+						<TableHead>Estado</TableHead>
+						<TableHead>Fecha de apertura</TableHead>
+						<TableHead>Fecha de cierre</TableHead>
+						{completo && <TableHead class="text-right">Acciones</TableHead>}
+					</TableRow>
+				</TableHeader>
+				<TableBody id="contingencias-body">
+					<TableRow>
+						<TableCell colspan={colSpan} class="text-muted-foreground p-4 text-center">
+							Cargando…
+						</TableCell>
+					</TableRow>
+				</TableBody>
+			</Table>
+		</div>
+	</CardContent>
+</Card>

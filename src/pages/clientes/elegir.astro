@@ -1,0 +1,106 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { Button } from "@/components/starwind/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/starwind/card";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@/components/starwind/table";
+import { puedeAcceder } from "@/lib/auth/perfil";
+import { labelEnum } from "@/lib/domain/clientes";
+import { clienteFriendlyPath, slugify } from "@/lib/routing/friendly";
+
+if (!puedeAcceder(Astro.locals.perfil, "clientes")) {
+	return Astro.redirect("/sin-acceso");
+}
+
+const q = Astro.url.searchParams.get("q")?.trim() ?? "";
+const slug = slugify(q);
+
+if (!slug) {
+	return Astro.redirect("/clientes");
+}
+
+const { data, error } = await Astro.locals.supabase
+	.from("clientes")
+	.select("id, razon_social, cuit_dni, localidad, tipo_cliente, categoria, activo")
+	.order("razon_social");
+
+if (error) console.error("[clientes.elegir]", error.message);
+
+const matches = (data ?? []).filter((row) => slugify(row.razon_social ?? "") === slug);
+
+if (matches.length === 0) {
+	return Astro.redirect("/clientes");
+}
+
+if (matches.length === 1) {
+	return Astro.redirect(clienteFriendlyPath(matches[0]!.razon_social, matches[0]!.id));
+}
+---
+
+<AdminLayout title="Elegir cliente" pantalla="clientes">
+	<div class="flex flex-col gap-6">
+		<div class="flex flex-wrap items-end justify-between gap-3">
+			<div>
+				<h1 class="text-2xl font-semibold tracking-tight">Varios clientes coinciden</h1>
+				<p class="text-muted-foreground text-sm">
+					Hay más de un cliente con razón social equivalente a
+					<span class="text-foreground font-medium">“{q}”</span>. Elegí el correcto.
+				</p>
+			</div>
+			<Button href="/clientes" variant="outline">Volver al listado</Button>
+		</div>
+
+		<Card>
+			<CardHeader>
+				<CardTitle>Opciones ({matches.length})</CardTitle>
+			</CardHeader>
+			<CardContent class="overflow-x-auto">
+				<Table>
+					<TableHeader>
+						<TableRow>
+							<TableHead>Razón social</TableHead>
+							<TableHead>CUIT/DNI</TableHead>
+							<TableHead>Localidad</TableHead>
+							<TableHead>Tipo</TableHead>
+							<TableHead>Categoría</TableHead>
+							<TableHead>Estado</TableHead>
+							<TableHead class="w-28" />
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						{
+							matches.map((row) => (
+								<TableRow>
+									<TableCell class="font-medium">{row.razon_social}</TableCell>
+									<TableCell>{row.cuit_dni ?? "—"}</TableCell>
+									<TableCell>{row.localidad ?? "—"}</TableCell>
+									<TableCell class="capitalize">
+										{labelEnum(row.tipo_cliente)}
+									</TableCell>
+									<TableCell class="capitalize">
+										{labelEnum(row.categoria)}
+									</TableCell>
+									<TableCell>{row.activo ? "activo" : "inactivo"}</TableCell>
+									<TableCell>
+										<Button
+											href={clienteFriendlyPath(row.razon_social, row.id)}
+											size="sm"
+										>
+											Abrir
+										</Button>
+									</TableCell>
+								</TableRow>
+							))
+						}
+					</TableBody>
+				</Table>
+			</CardContent>
+		</Card>
+	</div>
+</AdminLayout>

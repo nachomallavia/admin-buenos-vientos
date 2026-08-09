@@ -1,0 +1,193 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { Button } from "@/components/starwind/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/starwind/card";
+import { Input } from "@/components/starwind/input";
+import { Label } from "@/components/starwind/label";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@/components/starwind/native-select";
+import {
+	Table,
+	TableBody,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@/components/starwind/table";
+import { puedeAcceder } from "@/lib/auth/perfil";
+import { CATEGORIAS, ORIGENES, labelOrigen } from "@/lib/domain/productos";
+import { fetchAllProductos } from "@/lib/productos/list";
+
+if (!puedeAcceder(Astro.locals.perfil, "productos")) {
+	return Astro.redirect("/sin-acceso");
+}
+
+const filters = {
+	q: Astro.url.searchParams.get("q")?.trim() || undefined,
+	categoria: Astro.url.searchParams.get("categoria")?.trim() || undefined,
+	soloActivos: Astro.url.searchParams.get("activos") !== "0",
+};
+
+const completo = Astro.locals.perfil?.permisos.productos === "completo";
+const { rows, error } = await fetchAllProductos(Astro.locals.supabase);
+if (error) console.error("[productos.list]", error);
+
+const boot = {
+	rows,
+	filters,
+	canEdit: completo,
+};
+---
+
+<AdminLayout title="Productos y precios" pantalla="productos">
+	{
+		completo && (
+			<Card>
+				<CardHeader>
+					<CardTitle>Nuevo producto</CardTitle>
+				</CardHeader>
+				<CardContent>
+					<form method="post" action="/api/productos" class="grid gap-3 md:grid-cols-5">
+						<div class="grid gap-1.5">
+							<Label for="codigo">Código</Label>
+							<Input id="codigo" name="codigo" required placeholder="01X" />
+						</div>
+						<div class="grid gap-1.5 md:col-span-2">
+							<Label for="nombre">Nombre</Label>
+							<Input id="nombre" name="nombre" required />
+						</div>
+						<div class="list-filter-select grid gap-1.5">
+							<Label for="categoria_new">Categoría</Label>
+							<NativeSelect id="categoria_new" name="categoria" size="sm" class="w-full" required>
+								{CATEGORIAS.map((c) => (
+									<NativeSelectOption value={c}>{c}</NativeSelectOption>
+								))}
+							</NativeSelect>
+						</div>
+						<div class="list-filter-select grid gap-1.5">
+							<Label for="origen">Origen</Label>
+							<NativeSelect id="origen" name="origen" size="sm" class="w-full" required>
+								{ORIGENES.map((o) => (
+									<NativeSelectOption value={o}>{labelOrigen(o)}</NativeSelectOption>
+								))}
+							</NativeSelect>
+						</div>
+						<div class="md:col-span-5">
+							<Button type="submit" variant="outline">
+								Crear producto
+							</Button>
+						</div>
+					</form>
+				</CardContent>
+			</Card>
+		)
+	}
+	<form id="productos-filters" class="grid gap-3 md:grid-cols-4">
+		<div class="grid gap-1.5 md:col-span-2">
+			<Label for="q">Buscar</Label>
+			<Input id="q" name="q" value={filters.q ?? ""} placeholder="Nombre o código" />
+		</div>
+		<div class="list-filter-select grid gap-1.5">
+			<Label for="categoria">Categoría</Label>
+			<NativeSelect id="categoria" name="categoria" size="sm" class="w-full">
+				<NativeSelectOption value="">Todas</NativeSelectOption>
+				{
+					CATEGORIAS.map((c) => (
+						<NativeSelectOption value={c} selected={filters.categoria === c}>
+							{c}
+						</NativeSelectOption>
+					))
+				}
+			</NativeSelect>
+		</div>
+		<div class="list-filter-select grid gap-1.5">
+			<Label for="activos">Estado</Label>
+			<NativeSelect id="activos" name="activos" size="sm" class="w-full">
+				<NativeSelectOption value="1" selected={filters.soloActivos !== false}>
+					Activos
+				</NativeSelectOption>
+				<NativeSelectOption value="0" selected={filters.soloActivos === false}>
+					Todos
+				</NativeSelectOption>
+			</NativeSelect>
+		</div>
+		<div class="md:col-span-4">
+			<Button href="/productos" variant="outline">Actualizar</Button>
+		</div>
+	</form>
+
+	
+
+	<p id="productos-count" class="text-muted-foreground text-sm">{rows.length} productos</p>
+
+	<div id="productos-table" class="overflow-x-auto rounded-lg border">
+		<Table>
+			<TableHeader>
+				<TableRow>
+					{
+						completo && (
+							<TableHead class="w-10">
+								<input
+									type="checkbox"
+									id="list-select-all"
+									class="border-input size-4 shrink-0 cursor-pointer rounded-sm border accent-primary"
+									aria-label="Seleccionar visibles"
+								/>
+							</TableHead>
+						)
+					}
+					<TableHead data-sort-key="codigo" class="cursor-pointer select-none">Código</TableHead>
+					<TableHead data-sort-key="nombre" class="cursor-pointer select-none">Nombre</TableHead>
+					<TableHead data-sort-key="categoria" class="cursor-pointer select-none">Categoría</TableHead>
+					<TableHead data-sort-key="origen" class="cursor-pointer select-none">Origen</TableHead>
+					<TableHead data-sort-key="presentaciones_count" class="cursor-pointer select-none">
+						Presentaciones
+					</TableHead>
+					<TableHead data-sort-key="activo" class="cursor-pointer select-none">Estado</TableHead>
+				</TableRow>
+			</TableHeader>
+			<TableBody id="productos-body">
+				<tr>
+					<td colspan={completo ? 7 : 6} class="text-muted-foreground p-4 text-center">Cargando…</td>
+				</tr>
+			</TableBody>
+		</Table>
+	</div>
+
+	<div
+		id="list-save-bar"
+		class="bg-background fixed bottom-4 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-4 rounded-lg border px-4 py-3 shadow-lg"
+	>
+		<span id="list-dirty-count" class="text-sm">0 cambios sin guardar</span>
+		<button
+			id="list-revert-btn"
+			type="button"
+			class="border-input hover:bg-muted inline-flex h-9 items-center rounded-md border px-4 text-sm"
+		>
+			Descartar
+		</button>
+		<button
+			id="list-save-btn"
+			type="button"
+			class="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center rounded-md px-4 text-sm font-medium"
+		>
+			Guardar
+		</button>
+	</div>
+
+	<script is:inline id="productos-boot" type="application/json" set:html={JSON.stringify(boot)} />
+	<script>
+		import "@/scripts/productos-list.ts";
+	</script>
+</AdminLayout>
+
+<style>
+	[data-sort-key][data-sort-active="true"]::after {
+		content: " ↑";
+		font-size: 0.75rem;
+	}
+	[data-sort-key][data-sort-active="true"][data-sort-dir="desc"]::after {
+		content: " ↓";
+	}
+</style>

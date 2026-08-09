@@ -1,0 +1,160 @@
+---
+import PackageIcon from "@tabler/icons/outline/package.svg";
+import ShoppingCartIcon from "@tabler/icons/outline/shopping-cart.svg";
+import UsersIcon from "@tabler/icons/outline/users.svg";
+import FactoryIcon from "@tabler/icons/outline/building-factory-2.svg";
+import LogoutIcon from "@tabler/icons/outline/logout.svg";
+import Layout from "@/layouts/Layout.astro";
+import { Avatar, AvatarFallback } from "@/components/starwind/avatar";
+import { Separator } from "@/components/starwind/separator";
+import {
+	Sidebar,
+	SidebarContent,
+	SidebarFooter,
+	SidebarGroup,
+	SidebarGroupContent,
+	SidebarGroupLabel,
+	SidebarHeader,
+	SidebarInset,
+	SidebarMenu,
+	SidebarMenuButton,
+	SidebarMenuItem,
+	SidebarProvider,
+	SidebarRail,
+	SidebarTrigger,
+} from "@/components/starwind/sidebar";
+import { Toaster } from "@/components/starwind/toast";
+import { puedeAcceder } from "@/lib/auth/perfil";
+import type { Pantalla } from "@/lib/auth/types";
+
+interface Props {
+	title: string;
+	pantalla?: Pantalla;
+}
+
+const { title, pantalla } = Astro.props;
+const perfil = Astro.locals.perfil;
+const path = Astro.url.pathname;
+
+const nav = [
+	{ title: "Pedidos", href: "/pedidos", icon: ShoppingCartIcon, pantalla: "pedidos" as const },
+	{ title: "Clientes", href: "/clientes", icon: UsersIcon, pantalla: "clientes" as const },
+	{ title: "Productos", href: "/productos", icon: PackageIcon, pantalla: "productos" as const },
+	{
+		title: "Producción",
+		href: "/produccion",
+		icon: FactoryIcon,
+		pantalla: "produccion" as const,
+	},
+].filter((item) => {
+	if (item.pantalla === "produccion") {
+		return puedeAcceder(perfil, "produccion") || puedeAcceder(perfil, "pedidos");
+	}
+	return puedeAcceder(perfil, item.pantalla);
+});
+
+const initials =
+	perfil?.nombre
+		?.split(/\s+/)
+		.slice(0, 2)
+		.map((p) => p[0]?.toUpperCase() ?? "")
+		.join("") || "?";
+---
+
+<Layout title={title}>
+	<SidebarProvider>
+		<Sidebar collapsible="icon">
+			<SidebarHeader>
+				<SidebarMenu>
+					<SidebarMenuItem>
+						<SidebarMenuButton size="lg" href="/pedidos">
+							<div
+								class="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-10 items-center justify-center rounded-lg"
+							>
+								<span class="text-sm font-bold">BV</span>
+							</div>
+							<div class="grid flex-1 text-left text-sm leading-tight">
+								<span class="truncate font-semibold">Buenos Vientos</span>
+								<span class="text-muted-foreground truncate text-xs">Admin interno</span>
+							</div>
+						</SidebarMenuButton>
+					</SidebarMenuItem>
+				</SidebarMenu>
+			</SidebarHeader>
+
+			<SidebarContent>
+				<SidebarGroup>
+					<SidebarGroupLabel>Operación</SidebarGroupLabel>
+					<SidebarGroupContent>
+						<SidebarMenu>
+							{
+								nav.map((item) => (
+									<SidebarMenuItem>
+										<SidebarMenuButton
+											href={item.href}
+											isActive={path === item.href || path.startsWith(`${item.href}/`)}
+											tooltip={item.title}
+										>
+											<item.icon />
+											<span>{item.title}</span>
+										</SidebarMenuButton>
+									</SidebarMenuItem>
+								))
+							}
+						</SidebarMenu>
+					</SidebarGroupContent>
+				</SidebarGroup>
+			</SidebarContent>
+
+			<SidebarFooter>
+				<SidebarMenu>
+					<SidebarMenuItem>
+						<div class="flex items-center gap-2 px-2 py-1.5">
+							<Avatar size="sm">
+								<AvatarFallback>{initials}</AvatarFallback>
+							</Avatar>
+							<div class="grid flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
+								<span class="truncate font-medium">{perfil?.nombre ?? "Usuario"}</span>
+								<span class="text-muted-foreground truncate text-xs">
+									{perfil?.rol?.nombre ?? "sin rol"}
+								</span>
+							</div>
+						</div>
+					</SidebarMenuItem>
+					<SidebarMenuItem>
+						<form method="post" action="/api/auth/signout">
+							<SidebarMenuButton type="submit" tooltip="Salir">
+								<LogoutIcon />
+								<span>Salir</span>
+							</SidebarMenuButton>
+						</form>
+					</SidebarMenuItem>
+				</SidebarMenu>
+			</SidebarFooter>
+			<SidebarRail />
+		</Sidebar>
+
+		<SidebarInset>
+			<header
+				class="flex h-14 shrink-0 items-center gap-2 border-b px-4"
+			>
+				<SidebarTrigger />
+				<Separator orientation="vertical" class="mr-2 h-4" />
+				<div class="flex flex-1 items-center justify-between gap-2">
+					<h1 class="text-base font-semibold tracking-tight">{title}</h1>
+					{
+						pantalla && (
+							<span class="text-muted-foreground text-xs capitalize">
+								{perfil?.permisos[pantalla] ?? "sin_acceso"}
+							</span>
+						)
+					}
+				</div>
+			</header>
+			<main class="flex flex-1 flex-col gap-4 p-4 md:p-6">
+				<slot />
+			</main>
+		</SidebarInset>
+	</SidebarProvider>
+	<Toaster />
+</Layout>

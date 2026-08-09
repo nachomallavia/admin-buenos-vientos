@@ -1,0 +1,291 @@
+---
+import { Button } from "@/components/starwind/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/starwind/card";
+import { Input } from "@/components/starwind/input";
+import { Label } from "@/components/starwind/label";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@/components/starwind/native-select";
+import { Textarea } from "@/components/starwind/textarea";
+import { formatDate } from "@/lib/domain/format";
+import { MODALIDADES_ENTREGA, TIPOS_VENTA } from "@/lib/domain/pedidos";
+import type { ClienteOption, PedidoHeaderDetail, VendedorOption } from "@/lib/pedidos/detail";
+import { clienteFriendlyPath } from "@/lib/routing/friendly";
+import { IconMapPinPlus, IconPencil, IconPencilPin, IconUserPlus } from "@tabler/icons-astro";
+
+interface Props {
+	mode: "create" | "edit";
+	clientes: ClienteOption[];
+	vendedores: VendedorOption[];
+	pedido?: PedidoHeaderDetail;
+	editable?: boolean;
+}
+
+const { mode, clientes, vendedores, pedido, editable: editableProp } = Astro.props;
+const isCreate = mode === "create";
+const editable = editableProp ?? isCreate;
+---
+
+<Card class="lg:col-span-1">
+	<CardHeader>
+		<CardTitle>Cabecera</CardTitle>
+	</CardHeader>
+	<CardContent class="grid gap-3">
+		<div class="grid gap-1.5">
+			<Label for="cliente_id">Cliente</Label>
+			<div class="flex gap-2">
+				{
+					editable ? (
+						<>
+							<NativeSelect
+								id="cliente_id"
+								name={isCreate ? "cliente_id" : undefined}
+								required={isCreate || undefined}
+								data-header-field={isCreate ? undefined : "cliente_id"}
+								value={pedido?.cliente_id ?? ""}
+								class="min-w-0 flex-1"
+							>
+								<NativeSelectOption value="">Seleccionar…</NativeSelectOption>
+								{
+									clientes.map((c) => (
+										<NativeSelectOption
+											value={c.id}
+											selected={!isCreate && pedido?.cliente_id === c.id}
+										>
+											{c.razon_social}
+										</NativeSelectOption>
+									))
+								}
+							</NativeSelect>
+							<Button
+								type="button"
+								id="btn-crear-cliente"
+								variant="outline"
+								size="icon"
+								title="Crear cliente"
+								aria-label="Crear cliente"
+							>
+								<IconUserPlus class="size-4" />
+							</Button>
+							<Button
+								type="button"
+								id="btn-editar-cliente"
+								variant="outline"
+								size="icon"
+								title="Editar cliente"
+								aria-label="Editar cliente"
+								disabled={!pedido?.cliente_id}
+								class={!pedido?.cliente_id ? "pointer-events-none opacity-50" : ""}
+								aria-disabled={!pedido?.cliente_id ? "true" : undefined}
+							>
+								<IconPencil class="size-4" />
+							</Button>
+						</>
+					) : (
+						<>
+							<p class="min-w-0 flex-1">{pedido?.cliente_razon_social ?? "—"}</p>
+							{
+								pedido?.cliente_id && pedido.cliente_razon_social && (
+									<Button
+										href={clienteFriendlyPath(
+											pedido.cliente_razon_social,
+											pedido.cliente_id,
+										)}
+										variant="outline"
+										size="icon"
+										title="Ver cliente"
+										aria-label="Ver cliente"
+									>
+										<IconPencil class="size-4" />
+									</Button>
+								)
+							}
+						</>
+					)
+				}
+			</div>
+		</div>
+
+		<div class="grid gap-1.5">
+			<Label for="tipo_venta">Tipo de venta</Label>
+			{
+				editable ? (
+					<NativeSelect
+						id="tipo_venta"
+						name={isCreate ? "tipo_venta" : undefined}
+						required={isCreate || undefined}
+						data-header-field={isCreate ? undefined : "tipo_venta"}
+						value={pedido?.tipo_venta ?? ""}
+					>
+						{
+							TIPOS_VENTA.map((t) => (
+								<NativeSelectOption value={t} selected={!isCreate && pedido?.tipo_venta === t}>
+									{t}
+								</NativeSelectOption>
+							))
+						}
+					</NativeSelect>
+				) : (
+					<p class="capitalize">{pedido?.tipo_venta}</p>
+				)
+			}
+		</div>
+
+		<div class="grid gap-1.5">
+			<Label for="vendedor_id">Vendedor</Label>
+			{
+				editable ? (
+					<NativeSelect
+						id="vendedor_id"
+						name={isCreate ? "vendedor_id" : undefined}
+						data-header-field={isCreate ? undefined : "vendedor_id"}
+						value={pedido?.vendedor_id ?? ""}
+					>
+						<NativeSelectOption value="">Sin vendedor</NativeSelectOption>
+						{
+							vendedores.map((v) => (
+								<NativeSelectOption
+									value={v.id}
+									data-comision={v.comision_default}
+									selected={!isCreate && pedido?.vendedor_id === v.id}
+								>
+									{v.nombre}
+								</NativeSelectOption>
+							))
+						}
+					</NativeSelect>
+				) : (
+					<p>{pedido?.vendedor_nombre ?? "—"}</p>
+				)
+			}
+		</div>
+
+		<div class="grid gap-1.5">
+			<Label for="modalidad_entrega">Entrega</Label>
+			{
+				editable ? (
+					<NativeSelect
+						id="modalidad_entrega"
+						name={isCreate ? "modalidad_entrega" : undefined}
+						required={isCreate || undefined}
+						data-header-field={isCreate ? undefined : "modalidad_entrega"}
+						value={pedido?.modalidad_entrega ?? ""}
+					>
+						{
+							MODALIDADES_ENTREGA.map((m) => (
+								<NativeSelectOption
+									value={m}
+									selected={!isCreate && pedido?.modalidad_entrega === m}
+								>
+									{m.replaceAll("_", " ")}
+								</NativeSelectOption>
+							))
+						}
+					</NativeSelect>
+				) : (
+					<p class="capitalize">{pedido?.modalidad_entrega?.replaceAll("_", " ")}</p>
+				)
+			}
+		</div>
+
+		<div class="grid gap-1.5">
+			<Label for="direccion_select">Dirección</Label>
+			{
+				editable ? (
+					<>
+						<div class="flex justify-between gap-2">
+							<NativeSelect
+								id="direccion_select"
+								disabled={isCreate ? true : !pedido?.cliente_id}
+								class="grow"
+							>
+								<NativeSelectOption value="">
+									{isCreate ? "Elegí un cliente primero…" : "Cargando…"}
+								</NativeSelectOption>
+							</NativeSelect>
+							<input
+								type="hidden"
+								id="direccion_entrega"
+								name={isCreate ? "direccion_entrega" : undefined}
+								value={pedido?.direccion_entrega ?? ""}
+							/>
+							<div id="direccion-links" class="hidden flex items-center gap-1 text-sm">
+								<Button
+									type="button"
+									id="btn-editar-direccion"
+									variant="outline"
+									disabled
+									size="sm"
+									title="Editar dirección"
+									aria-label="Editar dirección"
+								>
+									<IconPencilPin class="size-4" />
+								</Button>
+								<Button
+									type="button"
+									id="btn-nueva-direccion"
+									variant="outline"
+									disabled
+									size="sm"
+									title="Agregar dirección"
+									aria-label="Agregar dirección"
+								>
+									<IconMapPinPlus class="size-4" />
+								</Button>
+							</div>
+						</div>
+						<div id="direccion-ficha" class="hidden rounded-md border p-3 text-sm"></div>
+						<p id="direccion-empty" class="text-muted-foreground hidden text-sm">
+							Este cliente no tiene direcciones cargadas. Usá el botón + para agregar una.
+						</p>
+					</>
+				) : (
+					<div class="rounded-md border p-3 text-sm">
+						{pedido?.direccion_entrega ? (
+							<p>{pedido.direccion_entrega}</p>
+						) : (
+							<p class="text-muted-foreground">—</p>
+						)}
+					</div>
+				)
+			}
+		</div>
+
+		<div class="grid gap-1.5">
+			<Label for="fecha_entrega_estimada">Fecha entrega est.</Label>
+			{
+				editable ? (
+					<Input
+						id="fecha_entrega_estimada"
+						name={isCreate ? "fecha_entrega_estimada" : undefined}
+						data-header-field={isCreate ? undefined : "fecha_entrega_estimada"}
+						type="date"
+						value={pedido?.fecha_entrega_estimada ?? ""}
+					/>
+				) : (
+					<p>{formatDate(pedido?.fecha_entrega_estimada ?? null)}</p>
+				)
+			}
+		</div>
+
+		<div class="grid gap-1.5">
+			<Label for="notas">Notas</Label>
+			{
+				editable ? (
+					<Textarea
+						id="notas"
+						name={isCreate ? "notas" : undefined}
+						data-header-field={isCreate ? undefined : "notas"}
+						rows={3}
+						value={pedido?.notas ?? ""}
+					/>
+				) : (
+					<p>{pedido?.notas ?? "—"}</p>
+				)
+			}
+		</div>
+
+		<slot name="footer" />
+	</CardContent>
+</Card>

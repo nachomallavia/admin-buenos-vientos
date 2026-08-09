@@ -1,0 +1,74 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { Alert, AlertDescription, AlertTitle } from "@/components/starwind/alert";
+import { Button } from "@/components/starwind/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardFooter,
+	CardHeader,
+	CardTitle,
+} from "@/components/starwind/card";
+import { Input } from "@/components/starwind/input";
+import { Label } from "@/components/starwind/label";
+
+const error = Astro.url.searchParams.get("error");
+const redirectTo = Astro.url.searchParams.get("redirect") || "/pedidos";
+
+const errorMessage =
+	error === "missing"
+		? "Ingresá email y contraseña."
+		: error === "invalid"
+			? "Credenciales incorrectas."
+			: null;
+---
+
+<Layout title="Ingresar">
+	<div
+		class="from-background via-background to-muted/40 flex min-h-dvh items-center justify-center bg-gradient-to-b p-4"
+	>
+		<Card class="w-full max-w-md">
+			<CardHeader>
+				<CardTitle>Buenos Vientos</CardTitle>
+				<CardDescription>Acceso al panel de gestión interna</CardDescription>
+			</CardHeader>
+			<form method="post" action="/api/auth/signin">
+				<input type="hidden" name="redirect" value={redirectTo} />
+				<CardContent class="grid gap-4">
+					{
+						errorMessage && (
+							<Alert variant="error">
+								<AlertTitle>No se pudo ingresar</AlertTitle>
+								<AlertDescription>{errorMessage}</AlertDescription>
+							</Alert>
+						)
+					}
+					<div class="grid gap-2">
+						<Label for="email">Email</Label>
+						<Input
+							id="email"
+							name="email"
+							type="email"
+							autocomplete="username"
+							required
+						/>
+					</div>
+					<div class="grid gap-2">
+						<Label for="password">Contraseña</Label>
+						<Input
+							id="password"
+							name="password"
+							type="password"
+							autocomplete="current-password"
+							required
+						/>
+					</div>
+				</CardContent>
+				<CardFooter>
+					<Button type="submit" class="w-full">Ingresar</Button>
+				</CardFooter>
+			</form>
+		</Card>
+	</div>
+</Layout>

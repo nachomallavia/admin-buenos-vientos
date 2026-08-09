@@ -1,0 +1,1 @@
+function e(e,t=0){return e==null||Number.isNaN(Number(e))?`—`:new Intl.NumberFormat(`es-AR`,{style:`currency`,currency:`ARS`,maximumFractionDigits:t}).format(Number(e))}function t(e){if(!e)return`—`;let t=new Date(e);return Number.isNaN(t.getTime())?`—`:new Intl.DateTimeFormat(`es-AR`,{dateStyle:`short`}).format(t)}export{e as n,t};

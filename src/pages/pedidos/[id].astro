@@ -1,0 +1,186 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { Alert, AlertDescription, AlertTitle } from "@/components/starwind/alert";
+import { Button } from "@/components/starwind/button";
+import { Label } from "@/components/starwind/label";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@/components/starwind/native-select";
+import { puedeAcceder } from "@/lib/auth/perfil";
+import { formatDateTime, formatMoney } from "@/lib/domain/format";
+import {
+	esEditable,
+	ESTADOS_PEDIDO,
+	labelEstado,
+} from "@/lib/domain/pedidos";
+import { fetchPedidoDetail, fetchPedidoFormOptions } from "@/lib/pedidos/detail";
+import ClienteModal from "@/components/clientes/ClienteModal.astro";
+import DireccionCreateModal from "@/components/clientes/DireccionCreateModal.astro";
+import DireccionEditModal from "@/components/clientes/DireccionEditModal.astro";
+import ContingenciaModal from "@/components/pedidos/ContingenciaModal.astro";
+import PedidoCabeceraCard from "@/components/pedidos/PedidoCabeceraCard.astro";
+import PedidoContingenciasCard from "@/components/pedidos/PedidoContingenciasCard.astro";
+import PedidoItemsCard from "@/components/pedidos/PedidoItemsCard.astro";
+import PedidoStatusBar from "@/components/pedidos/PedidoStatusBar.astro";
+import PaintFriendlyUrl from "@/components/routing/PaintFriendlyUrl.astro";
+import { pedidoFriendlyPath } from "@/lib/routing/friendly";
+
+if (!puedeAcceder(Astro.locals.perfil, "pedidos")) {
+	return Astro.redirect("/sin-acceso");
+}
+
+const id = Astro.params.id!;
+const ok = Astro.url.searchParams.get("ok");
+const error = Astro.url.searchParams.get("error");
+const completo = Astro.locals.perfil?.permisos.pedidos === "completo";
+
+const { pedido, cliente, items, contingencias, error: fetchError } = await fetchPedidoDetail(
+	Astro.locals.supabase,
+	id,
+);
+
+if (fetchError || !pedido) {
+	return Astro.redirect("/pedidos");
+}
+
+const { clientes, vendedores, catalog } = await fetchPedidoFormOptions(Astro.locals.supabase);
+const editable = completo && esEditable(pedido.estado);
+
+const boot = {
+	pedido,
+	cliente,
+	items,
+	contingencias,
+	catalog,
+	canEdit: completo,
+	editable,
+};
+---
+
+<AdminLayout title={`Pedido #${pedido.numero}`} pantalla="pedidos">
+	{
+		ok && (
+			<Alert variant="success">
+				<AlertTitle>Pedido creado</AlertTitle>
+				<AlertDescription>El pedido quedó registrado correctamente.</AlertDescription>
+			</Alert>
+		)
+	}
+	{
+		error && (
+			<Alert variant="error">
+				<AlertTitle>No se pudo guardar</AlertTitle>
+				<AlertDescription>Revisá los datos e intentá de nuevo ({error}).</AlertDescription>
+			</Alert>
+		)
+	}
+	{
+		completo && !editable && (
+			<Alert variant="warning">
+				<AlertTitle>Pedido cerrado</AlertTitle>
+				<AlertDescription>
+					Este pedido está en estado {labelEstado(pedido.estado)}. Solo podés cambiar el estado
+					operativo.
+				</AlertDescription>
+			</Alert>
+		)
+	}
+
+	<PedidoStatusBar pedido={pedido} />
+
+	<div class="grid gap-6">
+		<div class="grid gap-6 lg:grid-cols-3">
+			<PedidoCabeceraCard
+				mode="edit"
+				clientes={clientes}
+				vendedores={vendedores}
+				pedido={pedido}
+				editable={editable}
+			>
+				<Fragment slot="footer">
+					<div class="border-t pt-3 text-sm">
+						<p>
+							<span class="text-muted-foreground">Creado:</span> {formatDateTime(pedido.created_at)}
+						</p>
+						<p>
+							<span class="text-muted-foreground">Pago:</span>
+							<span class="capitalize"> {pedido.estado_pago?.replaceAll("_", " ")}</span>
+							({formatMoney(pedido.monto_pagado)})
+						</p>
+					</div>
+
+					{
+						completo && (
+							<div class="grid gap-1.5 border-t pt-3">
+								<Label for="estado">Estado</Label>
+								<NativeSelect
+									id="estado"
+									data-header-field="estado"
+									value={pedido.estado}
+								>
+									{
+										ESTADOS_PEDIDO.map((e) => (
+											<NativeSelectOption value={e} selected={pedido.estado === e}>
+												{labelEstado(e)}
+											</NativeSelectOption>
+										))
+									}
+								</NativeSelect>
+							</div>
+						)
+					}
+
+					{
+						editable && (
+							<Button id="recalcular-precios-btn" type="button" variant="outline" size="sm">
+								Recalcular precios con lista vigente
+							</Button>
+						)
+					}
+				</Fragment>
+			</PedidoCabeceraCard>
+
+			<PedidoItemsCard
+				mode="edit"
+				catalog={catalog}
+				editable={editable}
+				initialTotal={formatMoney(pedido.total)}
+			/>
+		</div>
+
+		<PedidoContingenciasCard completo={completo} />
+	</div>
+
+	<div
+		id="list-save-bar"
+		class="bg-background fixed bottom-4 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-4 rounded-lg border px-4 py-3 shadow-lg"
+	>
+		<span id="list-dirty-count" class="text-sm">0 cambios sin guardar</span>
+		<button
+			id="list-revert-btn"
+			type="button"
+			class="border-input hover:bg-muted inline-flex h-9 items-center rounded-md border px-4 text-sm"
+		>
+			Descartar
+		</button>
+		<button
+			id="list-save-btn"
+			type="button"
+			class="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 items-center rounded-md px-4 text-sm font-medium"
+		>
+			Guardar
+		</button>
+	</div>
+
+	<ClienteModal />
+	<DireccionCreateModal />
+	<DireccionEditModal />
+	<ContingenciaModal />
+
+	<script is:inline id="pedido-boot" type="application/json" set:html={JSON.stringify(boot)} />
+	<script>
+		import "@/scripts/pedido-detail.ts";
+	</script>
+	<PaintFriendlyUrl friendlyPath={pedidoFriendlyPath(pedido.numero)} />
+</AdminLayout>

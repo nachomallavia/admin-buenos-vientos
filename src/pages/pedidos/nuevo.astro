@@ -1,0 +1,59 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { Alert, AlertDescription, AlertTitle } from "@/components/starwind/alert";
+import { Button } from "@/components/starwind/button";
+import { puedeAcceder } from "@/lib/auth/perfil";
+import { fetchPedidoFormOptions } from "@/lib/pedidos/detail";
+import ClienteModal from "@/components/clientes/ClienteModal.astro";
+import DireccionCreateModal from "@/components/clientes/DireccionCreateModal.astro";
+import DireccionEditModal from "@/components/clientes/DireccionEditModal.astro";
+import PedidoCabeceraCard from "@/components/pedidos/PedidoCabeceraCard.astro";
+import PedidoItemsCard from "@/components/pedidos/PedidoItemsCard.astro";
+
+if (!puedeAcceder(Astro.locals.perfil, "pedidos")) {
+	return Astro.redirect("/sin-acceso");
+}
+if (Astro.locals.perfil?.permisos.pedidos !== "completo") {
+	return Astro.redirect("/pedidos");
+}
+
+const error = Astro.url.searchParams.get("error");
+
+const { clientes, vendedores, catalog } = await fetchPedidoFormOptions(Astro.locals.supabase);
+---
+
+<AdminLayout title="Nuevo pedido" pantalla="pedidos">
+	{
+		error && (
+			<Alert variant="error">
+				<AlertTitle>No se pudo crear el pedido</AlertTitle>
+				<AlertDescription>
+					Revisá los datos ({error}). Si falta precio vigente, cargalo en Productos.
+				</AlertDescription>
+			</Alert>
+		)
+	}
+
+	<form id="nuevo-pedido-form" method="post" action="/api/pedidos/create" class="grid gap-6">
+		<input type="hidden" id="items-json" name="items" value="[]" />
+
+		<div class="grid gap-6 lg:grid-cols-3">
+			<PedidoCabeceraCard mode="create" clientes={clientes} vendedores={vendedores} />
+			<PedidoItemsCard mode="create" catalog={catalog}>
+				<div slot="actions" class="flex gap-2">
+					<Button href="/pedidos" variant="outline">Cancelar</Button>
+					<Button type="submit">Crear pedido</Button>
+				</div>
+			</PedidoItemsCard>
+		</div>
+	</form>
+
+	<ClienteModal />
+	<DireccionCreateModal />
+	<DireccionEditModal />
+
+	<script id="catalog-data" type="application/json" set:html={JSON.stringify(catalog)} />
+	<script>
+		import "@/scripts/nuevo-pedido.ts";
+	</script>
+</AdminLayout>

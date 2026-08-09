@@ -1,0 +1,356 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { Alert, AlertDescription, AlertTitle } from "@/components/starwind/alert";
+import { Badge } from "@/components/starwind/badge";
+import { Button } from "@/components/starwind/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/starwind/card";
+import { Checkbox } from "@/components/starwind/checkbox";
+import { Input } from "@/components/starwind/input";
+import { Label } from "@/components/starwind/label";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@/components/starwind/native-select";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@/components/starwind/table";
+import PaintFriendlyUrl from "@/components/routing/PaintFriendlyUrl.astro";
+import { puedeAcceder } from "@/lib/auth/perfil";
+import {
+	CATEGORIAS_CLIENTE,
+	CONDICIONES_IVA,
+	CONDICIONES_PAGO,
+	TIPOS_CLIENTE,
+	labelEnum,
+} from "@/lib/domain/clientes";
+import { clienteFriendlyPath } from "@/lib/routing/friendly";
+
+if (!puedeAcceder(Astro.locals.perfil, "clientes")) {
+	return Astro.redirect("/sin-acceso");
+}
+
+const id = Astro.params.id!;
+const ok = Astro.url.searchParams.get("ok");
+const error = Astro.url.searchParams.get("error");
+const completo = Astro.locals.perfil?.permisos.clientes === "completo";
+
+const { data: cliente, error: clienteError } = await Astro.locals.supabase
+	.from("clientes")
+	.select("*")
+	.eq("id", id)
+	.single();
+
+if (clienteError || !cliente) {
+	return Astro.redirect("/clientes");
+}
+
+const { data: direcciones } = await Astro.locals.supabase
+	.from("direcciones_entrega")
+	.select("id, alias, direccion, localidad, predeterminada")
+	.eq("cliente_id", id)
+	.order("predeterminada", { ascending: false })
+	.order("alias");
+---
+
+<AdminLayout title={cliente.razon_social} pantalla="clientes">
+	{
+		ok && (
+			<Alert variant="success">
+				<AlertTitle>Guardado</AlertTitle>
+				<AlertDescription>Los cambios se aplicaron correctamente.</AlertDescription>
+			</Alert>
+		)
+	}
+	{
+		error && (
+			<Alert variant="error">
+				<AlertTitle>No se pudo guardar</AlertTitle>
+				<AlertDescription>Revisá los datos e intentá de nuevo ({error}).</AlertDescription>
+			</Alert>
+		)
+	}
+
+	<div class="mb-4">
+		<Button href="/clientes" variant="outline" size="sm">← Volver a clientes</Button>
+	</div>
+
+	<div class="grid gap-6 lg:grid-cols-3">
+		<Card class="lg:col-span-1">
+			<CardHeader>
+				<CardTitle>Cliente</CardTitle>
+			</CardHeader>
+			<CardContent>
+				{
+					completo ? (
+						<form method="post" action={`/api/clientes/${cliente.id}`} class="grid gap-3">
+							<div class="grid gap-1.5">
+								<Label for="razon_social">Razón social</Label>
+								<Input id="razon_social" name="razon_social" value={cliente.razon_social} required />
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="cuit_dni">CUIT/DNI</Label>
+								<Input id="cuit_dni" name="cuit_dni" value={cliente.cuit_dni ?? ""} />
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="condicion_iva">Condición IVA</Label>
+								<NativeSelect id="condicion_iva" name="condicion_iva">
+									{CONDICIONES_IVA.map((v) => (
+										<NativeSelectOption value={v} selected={cliente.condicion_iva === v}>
+											{labelEnum(v)}
+										</NativeSelectOption>
+									))}
+								</NativeSelect>
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="tipo_cliente">Tipo</Label>
+								<NativeSelect id="tipo_cliente" name="tipo_cliente">
+									{TIPOS_CLIENTE.map((t) => (
+										<NativeSelectOption value={t} selected={cliente.tipo_cliente === t}>
+											{labelEnum(t)}
+										</NativeSelectOption>
+									))}
+								</NativeSelect>
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="categoria">Categoría</Label>
+								<NativeSelect id="categoria" name="categoria">
+									{CATEGORIAS_CLIENTE.map((c) => (
+										<NativeSelectOption value={c} selected={cliente.categoria === c}>
+											{labelEnum(c)}
+										</NativeSelectOption>
+									))}
+								</NativeSelect>
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="condicion_pago">Condición de pago</Label>
+								<NativeSelect id="condicion_pago" name="condicion_pago">
+									{CONDICIONES_PAGO.map((p) => (
+										<NativeSelectOption value={p} selected={cliente.condicion_pago === p}>
+											{labelEnum(p)}
+										</NativeSelectOption>
+									))}
+								</NativeSelect>
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="contacto_nombre">Contacto</Label>
+								<Input id="contacto_nombre" name="contacto_nombre" value={cliente.contacto_nombre ?? ""} />
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="contacto_telefono">Teléfono</Label>
+								<Input id="contacto_telefono" name="contacto_telefono" value={cliente.contacto_telefono ?? ""} />
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="contacto_email">Email</Label>
+								<Input id="contacto_email" name="contacto_email" type="email" value={cliente.contacto_email ?? ""} />
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="direccion">Dirección principal</Label>
+								<Input id="direccion" name="direccion" value={cliente.direccion ?? ""} />
+							</div>
+							<div class="grid gap-1.5">
+								<Label for="localidad">Localidad</Label>
+								<Input id="localidad" name="localidad" value={cliente.localidad ?? ""} />
+							</div>
+							<label class="flex items-center gap-2 text-sm">
+								<Checkbox name="activo" checked={cliente.activo} />
+								Activo
+							</label>
+							<Button type="submit">Guardar cliente</Button>
+						</form>
+					) : (
+						<div class="grid gap-2 text-sm">
+							<p>
+								<span class="text-muted-foreground">Razón social:</span> {cliente.razon_social}
+							</p>
+							<p>
+								<span class="text-muted-foreground">CUIT/DNI:</span> {cliente.cuit_dni ?? "—"}
+							</p>
+							<p class="capitalize">
+								<span class="text-muted-foreground">Tipo:</span> {labelEnum(cliente.tipo_cliente)}
+							</p>
+							<p class="capitalize">
+								<span class="text-muted-foreground">Categoría:</span> {labelEnum(cliente.categoria)}
+							</p>
+							<p>
+								<span class="text-muted-foreground">Contacto:</span>{" "}
+								{cliente.contacto_nombre ?? "—"}
+								{cliente.contacto_telefono ? ` · ${cliente.contacto_telefono}` : ""}
+							</p>
+							<p>
+								<span class="text-muted-foreground">Dirección:</span>{" "}
+								{cliente.direccion ?? "—"}
+								{cliente.localidad ? `, ${cliente.localidad}` : ""}
+							</p>
+							<Badge variant={cliente.activo ? "success" : "secondary"}>
+								{cliente.activo ? "activo" : "inactivo"}
+							</Badge>
+						</div>
+					)
+				}
+			</CardContent>
+		</Card>
+
+		<div class="grid gap-6 lg:col-span-2">
+			<Card id="direcciones">
+				<CardHeader>
+					<CardTitle>Direcciones de entrega</CardTitle>
+				</CardHeader>
+				<CardContent class="grid gap-4">
+					<p class="text-muted-foreground text-sm">
+						La dirección principal se edita en el formulario del cliente. Acá podés agregar sucursales
+						u otras direcciones de entrega.
+					</p>
+
+					<div class="overflow-x-auto rounded-lg border">
+						<Table>
+							<TableHeader>
+								<TableRow>
+									<TableHead>Alias</TableHead>
+									<TableHead>Dirección</TableHead>
+									<TableHead>Localidad</TableHead>
+									<TableHead>Predet.</TableHead>
+									{completo && <TableHead></TableHead>}
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{
+									(direcciones ?? []).length === 0 ? (
+										<TableRow>
+											<TableCell colspan={completo ? 5 : 4} class="text-muted-foreground text-center">
+												Sin direcciones adicionales.
+											</TableCell>
+										</TableRow>
+									) : (
+										(direcciones ?? []).map((dir) => (
+											<TableRow>
+												{
+													completo ? (
+														<>
+															<TableCell>
+																<Input
+																	form={`form-dir-${dir.id}`}
+																	name="alias"
+																	value={dir.alias ?? ""}
+																	placeholder="Sucursal…"
+																	class="h-8 text-sm"
+																/>
+															</TableCell>
+															<TableCell>
+																<Input
+																	form={`form-dir-${dir.id}`}
+																	name="direccion"
+																	value={dir.direccion}
+																	required
+																	class="h-8 text-sm"
+																/>
+															</TableCell>
+															<TableCell>
+																<Input
+																	form={`form-dir-${dir.id}`}
+																	name="localidad"
+																	value={dir.localidad ?? ""}
+																	class="h-8 text-sm"
+																/>
+															</TableCell>
+															<TableCell>
+																<label class="flex items-center justify-center">
+																	<Checkbox
+																		form={`form-dir-${dir.id}`}
+																		name="predeterminada"
+																		checked={dir.predeterminada}
+																	/>
+																</label>
+															</TableCell>
+															<TableCell>
+																<form
+																	method="post"
+																	action={`/api/clientes/${cliente.id}/direcciones/manage`}
+																	id={`form-dir-${dir.id}`}
+																>
+																	<input type="hidden" name="action" value="update" />
+																	<input type="hidden" name="direccion_id" value={dir.id} />
+																	<div class="flex gap-1">
+																		<Button type="submit" size="sm" variant="outline">
+																			Guardar
+																		</Button>
+																	</div>
+																</form>
+																<form
+																	method="post"
+																	action={`/api/clientes/${cliente.id}/direcciones/manage`}
+																	class="mt-1"
+																>
+																	<input type="hidden" name="action" value="delete" />
+																	<input type="hidden" name="direccion_id" value={dir.id} />
+																	<Button type="submit" size="sm" variant="ghost" class="text-error">
+																		Eliminar
+																	</Button>
+																</form>
+															</TableCell>
+														</>
+													) : (
+														<>
+															<TableCell>{dir.alias ?? "—"}</TableCell>
+															<TableCell>{dir.direccion}</TableCell>
+															<TableCell>{dir.localidad ?? "—"}</TableCell>
+															<TableCell>
+																{dir.predeterminada ? (
+																	<Badge variant="success">sí</Badge>
+																) : (
+																	"—"
+																)}
+															</TableCell>
+														</>
+													)
+												}
+											</TableRow>
+										))
+									)
+								}
+							</TableBody>
+						</Table>
+					</div>
+
+					{
+						completo && (
+							<form
+								method="post"
+								action={`/api/clientes/${cliente.id}/direcciones/manage`}
+								class="grid gap-3 rounded-lg border p-4 md:grid-cols-4"
+							>
+								<input type="hidden" name="action" value="create" />
+								<div class="grid gap-1.5">
+									<Label for="alias_new">Alias</Label>
+									<Input id="alias_new" name="alias" placeholder="Depósito, sucursal…" />
+								</div>
+								<div class="grid gap-1.5 md:col-span-2">
+									<Label for="direccion_new">Dirección</Label>
+									<Input id="direccion_new" name="direccion" required />
+								</div>
+								<div class="grid gap-1.5">
+									<Label for="localidad_new">Localidad</Label>
+									<Input id="localidad_new" name="localidad" />
+								</div>
+								<label class="flex items-center gap-2 text-sm md:col-span-2">
+									<Checkbox name="predeterminada" />
+									Marcar como predeterminada
+								</label>
+								<div class="flex items-end md:col-span-2">
+									<Button type="submit" variant="outline">
+										Agregar dirección
+									</Button>
+								</div>
+							</form>
+						)
+					}
+				</CardContent>
+			</Card>
+		</div>
+	</div>
+	<PaintFriendlyUrl friendlyPath={clienteFriendlyPath(cliente.razon_social, cliente.id)} />
+</AdminLayout>
