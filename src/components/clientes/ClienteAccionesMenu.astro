@@ -1,0 +1,123 @@
+---
+import { Button } from "@/components/starwind/button";
+import {
+	Dropdown,
+	DropdownContent,
+	DropdownSeparator,
+	DropdownTrigger,
+	DropdownVariants,
+} from "@/components/starwind/dropdown";
+import DotsVertical from "@tabler/icons/outline/dots-vertical.svg";
+import Edit from "@tabler/icons/outline/edit.svg";
+import Phone from "@tabler/icons/outline/phone.svg";
+import ShoppingCart from "@tabler/icons/outline/shopping-cart.svg";
+import AlertTriangle from "@tabler/icons/outline/alert-triangle.svg";
+import Cash from "@tabler/icons/outline/cash.svg";
+import FileInvoice from "@tabler/icons/outline/file-invoice.svg";
+import UserOff from "@tabler/icons/outline/user-off.svg";
+import UserCheck from "@tabler/icons/outline/user-check.svg";
+
+const itemClass = DropdownVariants.dropdownItem();
+const itemDisabledClass = DropdownVariants.dropdownItem({ disabled: true });
+---
+
+<Dropdown>
+	<DropdownTrigger asChild>
+		<Button type="button" variant="ghost" size="icon-sm" aria-label="Acciones">
+			<DotsVertical />
+		</Button>
+	</DropdownTrigger>
+	<DropdownContent align="end" class="min-w-48">
+		<div
+			class={itemClass}
+			role="menuitem"
+			tabindex="0"
+			data-slot="dropdown-item"
+			data-action="editar"
+		>
+			<Edit />
+			Editar
+		</div>
+		<div
+			class={itemDisabledClass}
+			role="menuitem"
+			tabindex="-1"
+			data-slot="dropdown-item"
+			data-action="contactar"
+			data-disabled="true"
+			aria-disabled="true"
+		>
+			<Phone />
+			Contactar
+		</div>
+		<DropdownSeparator />
+		<div
+			class={`${itemClass} js-requires-edit`}
+			role="menuitem"
+			tabindex="0"
+			data-slot="dropdown-item"
+			data-action="nuevo-pedido"
+		>
+			<ShoppingCart />
+			Nuevo pedido
+		</div>
+		<div
+			class={itemDisabledClass}
+			role="menuitem"
+			tabindex="-1"
+			data-slot="dropdown-item"
+			data-action="contingencia"
+			data-disabled="true"
+			aria-disabled="true"
+		>
+			<AlertTriangle />
+			Contingencia
+		</div>
+		<DropdownSeparator />
+		<div
+			class={itemDisabledClass}
+			role="menuitem"
+			tabindex="-1"
+			data-slot="dropdown-item"
+			data-action="registrar-cobro"
+			data-disabled="true"
+			aria-disabled="true"
+		>
+			<Cash />
+			Registrar cobro
+		</div>
+		<div
+			class={itemDisabledClass}
+			role="menuitem"
+			tabindex="-1"
+			data-slot="dropdown-item"
+			data-action="crear-factura"
+			data-disabled="true"
+			aria-disabled="true"
+		>
+			<FileInvoice />
+			Crear factura
+		</div>
+		<DropdownSeparator />
+		<div
+			class={`${itemClass} js-requires-edit js-activo-desactivar`}
+			role="menuitem"
+			tabindex="0"
+			data-slot="dropdown-item"
+			data-action="toggle-activo"
+		>
+			<UserOff />
+			Desactivar
+		</div>
+		<div
+			class={`${itemClass} js-requires-edit js-activo-activar`}
+			role="menuitem"
+			tabindex="0"
+			data-slot="dropdown-item"
+			data-action="toggle-activo"
+		>
+			<UserCheck />
+			Activar
+		</div>
+	</DropdownContent>
+</Dropdown>

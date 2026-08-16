@@ -1,0 +1,24 @@
+---
+description: Flujo git de rama única para trabajo mano a mano (sin PRs)
+alwaysApply: true
+---
+
+# Git workflow — rama única
+
+Este repo lo mantiene un solo desarrollador. El trabajo mano a mano con el agente **no** usa feature branches, pull requests ni merges.
+
+## Reglas
+
+- Trabajar y commitear en `main` (o la rama principal actual).
+- Organizar el progreso en **hitos**: commits claros ligados a un issue, feature o corrección concreta.
+- **No** crear ramas, PRs ni pedir merges salvo que el usuario lo pida explícitamente.
+- Commits solo cuando el usuario lo pida (regla general de commits).
+- Push a `origin/main` solo si el usuario lo pide.
+
+## Excepción — agentes independientes
+
+Si se lanza un agente en paralelo / cloud / aislado que necesita no pisar el trabajo local, **sí** puede usar su propia rama. Al integrar, preferir merge o cherry-pick ordenado a `main` cuando el usuario lo indique; no abrir PR por defecto.
+
+## Documentación de hitos
+
+Al cerrar un hito, el mensaje de commit debe decir el *por qué* (issue/feature/fix), no un listado de archivos. Si hay tracking externo (Linear, Notion, etc.), referenciar el id cuando el usuario lo indique.

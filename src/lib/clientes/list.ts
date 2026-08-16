@@ -1,14 +1,30 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SortState } from "@/stores/create-list-store";
 
+export type ClienteEstadoFilter = "activos" | "inactivos" | "todos";
+
 export type ClienteListFilters = {
 	q?: string;
 	/** Exact cliente id when picking from the search combobox. */
 	selectedId?: string;
 	tipo_cliente?: string;
 	categoria?: string;
-	soloActivos?: boolean;
+	condicion_iva?: string;
+	/** Default: activos. */
+	estado?: ClienteEstadoFilter;
 };
+
+export function parseClienteEstadoFilter(param: string | null | undefined): ClienteEstadoFilter {
+	if (param === "0") return "todos";
+	if (param === "inactive") return "inactivos";
+	return "activos";
+}
+
+export function clienteEstadoToUrlParam(estado: ClienteEstadoFilter | undefined): string | undefined {
+	if (estado === "todos") return "0";
+	if (estado === "inactivos") return "inactive";
+	return undefined;
+}
 
 export type ClienteListRow = {
 	id: string;
@@ -16,6 +32,7 @@ export type ClienteListRow = {
 	cuit_dni: string | null;
 	tipo_cliente: string;
 	categoria: string;
+	condicion_iva: string;
 	condicion_pago: string;
 	contacto_telefono: string | null;
 	localidad: string | null;
@@ -28,7 +45,7 @@ export async function fetchAllClientes(
 	const { data, error } = await supabase
 		.from("clientes")
 		.select(
-			"id, razon_social, cuit_dni, tipo_cliente, categoria, condicion_pago, contacto_telefono, localidad, activo",
+			"id, razon_social, cuit_dni, tipo_cliente, categoria, condicion_iva, condicion_pago, contacto_telefono, localidad, activo",
 		)
 		.order("razon_social");
 
@@ -58,12 +75,15 @@ export function clienteMatchesQuery(
 
 export function filterClientes(rows: ClienteListRow[], filters: ClienteListFilters): ClienteListRow[] {
 	const q = filters.q?.toLowerCase().trim();
+	const estado = filters.estado ?? "activos";
 	return rows.filter((row) => {
 		// Exact combobox pick wins over discrete filters.
 		if (filters.selectedId) return row.id === filters.selectedId;
-		if (filters.soloActivos !== false && !row.activo) return false;
+		if (estado === "activos" && !row.activo) return false;
+		if (estado === "inactivos" && row.activo) return false;
 		if (filters.tipo_cliente && row.tipo_cliente !== filters.tipo_cliente) return false;
 		if (filters.categoria && row.categoria !== filters.categoria) return false;
+		if (filters.condicion_iva && row.condicion_iva !== filters.condicion_iva) return false;
 		if (q && !clienteMatchesQuery(row, q)) return false;
 		return true;
 	});
@@ -97,5 +117,5 @@ export function sortClientes(rows: ClienteListRow[], sort: SortState): ClienteLi
 	return sorted;
 }
 
-export const defaultClienteFilters: ClienteListFilters = { soloActivos: true };
+export const defaultClienteFilters: ClienteListFilters = { estado: "activos" };
 export const defaultClienteSort: SortState = { key: "razon_social", dir: "asc" };

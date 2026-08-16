@@ -1,12 +1,12 @@
 import type { SelectChangeEvent } from "@/components/starwind/select";
 import { toast } from "@/components/starwind/toast";
+import { labelEnum } from "@/lib/domain/clientes";
 import {
-	CATEGORIAS_CLIENTE,
-	CONDICIONES_PAGO,
-	TIPOS_CLIENTE,
-	labelEnum,
-} from "@/lib/domain/clientes";
-import type { ClienteListFilters, ClienteListRow } from "@/lib/clientes/list";
+	clienteEstadoToUrlParam,
+	parseClienteEstadoFilter,
+	type ClienteListFilters,
+	type ClienteListRow,
+} from "@/lib/clientes/list";
 import { clienteFriendlyPath } from "@/lib/routing/friendly";
 import { badgeClass, escapeHtml, qs } from "@/lib/ui/html";
 import {
@@ -15,10 +15,8 @@ import {
 	wireComboboxFilterReminder,
 } from "@/lib/ui/starwind-select";
 import {
-	applyFieldEdit,
 	batchPatch,
 	checkboxCell,
-	LIST_SELECT_CLASS,
 	notifySaveError,
 	notifySaveResult,
 	setupBeforeUnload,
@@ -30,73 +28,132 @@ import {
 } from "@/scripts/list-common";
 import { clientesStore } from "@/stores/clientes-list";
 
-function options(values: readonly string[], selected: string) {
-	return values
-		.map(
-			(v) =>
-				`<option value="${v}" ${v === selected ? "selected" : ""}>${escapeHtml(labelEnum(v))}</option>`,
-		)
-		.join("");
-}
-
 function renderRow(row: ClienteListRow, canEdit: boolean, dirty: boolean) {
 	const effective = clientesStore.getRow(row.id) ?? row;
 	const dirtyClass = dirty ? "bg-warning/10" : "";
 	const selected = clientesStore.isSelected(effective.id);
-
-	const tipoCell = canEdit
-		? `<select data-edit-id="${effective.id}" data-edit-field="tipo_cliente" class="${LIST_SELECT_CLASS}">${options(TIPOS_CLIENTE, effective.tipo_cliente)}</select>`
-		: `<span class="capitalize">${escapeHtml(labelEnum(effective.tipo_cliente))}</span>`;
-
-	const categoriaCell = canEdit
-		? `<select data-edit-id="${effective.id}" data-edit-field="categoria" class="${LIST_SELECT_CLASS}">${options(CATEGORIAS_CLIENTE, effective.categoria)}</select>`
-		: `<span class="capitalize">${escapeHtml(labelEnum(effective.categoria))}</span>`;
-
-	const pagoCell = canEdit
-		? `<select data-edit-id="${effective.id}" data-edit-field="condicion_pago" class="${LIST_SELECT_CLASS}">${options(CONDICIONES_PAGO, effective.condicion_pago)}</select>`
-		: `<span class="capitalize">${escapeHtml(labelEnum(effective.condicion_pago))}</span>`;
-
-	const telCell = canEdit
-		? `<input data-edit-id="${effective.id}" data-edit-field="contacto_telefono" type="text" value="${escapeHtml(effective.contacto_telefono ?? "")}" class="border-input bg-background h-9 w-full min-w-28 rounded-md border px-3 text-sm" />`
-		: escapeHtml(effective.contacto_telefono ?? "—");
-
-	const activoCell = canEdit
-		? `<select data-edit-id="${effective.id}" data-edit-field="activo" class="${LIST_SELECT_CLASS}">
-				<option value="true" ${effective.activo ? "selected" : ""}>activo</option>
-				<option value="false" ${!effective.activo ? "selected" : ""}>inactivo</option>
-			</select>`
-		: `<span class="${badgeClass(effective.activo ? "success" : "secondary")}">${effective.activo ? "activo" : "inactivo"}</span>`;
+	const detailHref = clienteFriendlyPath(effective.razon_social, effective.id);
 
 	return `<tr class="border-b ${dirtyClass}" data-row-id="${effective.id}">
 		${checkboxCell(effective.id, selected, canEdit)}
-		<td class="p-2 font-medium"><a href="${clienteFriendlyPath(effective.razon_social, effective.id)}" class="hover:underline">${escapeHtml(effective.razon_social)}</a></td>
+		<td class="p-2 font-medium"><a href="${detailHref}" class="hover:underline">${escapeHtml(effective.razon_social)}</a></td>
 		<td class="p-2">${escapeHtml(effective.cuit_dni ?? "—")}</td>
-		<td class="p-2">${tipoCell}</td>
-		<td class="p-2">${categoriaCell}</td>
-		<td class="p-2">${pagoCell}</td>
-		<td class="p-2">${telCell}</td>
+		<td class="p-2 capitalize">${escapeHtml(labelEnum(effective.tipo_cliente))}</td>
+		<td class="p-2 capitalize">${escapeHtml(labelEnum(effective.categoria))}</td>
+		<td class="p-2 capitalize">${escapeHtml(labelEnum(effective.condicion_pago))}</td>
+		<td class="p-2">${escapeHtml(effective.contacto_telefono ?? "—")}</td>
 		<td class="p-2">${escapeHtml(effective.localidad ?? "—")}</td>
-		<td class="p-2">${activoCell}</td>
+		<td class="p-2"><span class="${badgeClass(effective.activo ? "success" : "secondary")}">${effective.activo ? "activo" : "inactivo"}</span></td>
+		<td class="p-2 text-right" data-acciones-cell data-cliente-id="${effective.id}" data-detail-href="${detailHref}" data-activo="${effective.activo ? "true" : "false"}"></td>
 	</tr>`;
 }
 
-function wireEdits(root: HTMLElement) {
-	root.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-edit-id]").forEach((el) => {
-		const handler = () => {
-			const id = el.dataset.editId;
-			const field = el.dataset.editField as keyof ClienteListRow;
-			if (!id || !field) return;
-			let value: string | boolean | null = el.value;
-			if (field === "activo") value = el.value === "true";
-			if (field === "contacto_telefono") value = el.value.trim() || null;
-			applyFieldEdit(clientesStore, id, field, value as never);
-		};
-		if (el instanceof HTMLInputElement) {
-			el.addEventListener("input", handler);
-		} else {
-			el.addEventListener("change", handler);
+function mountAccionesMenus(root: HTMLElement, canEdit: boolean) {
+	const template = document.querySelector<HTMLTemplateElement>("#cliente-acciones-template");
+	if (!template) return;
+
+	root.querySelectorAll<HTMLElement>("[data-acciones-cell]").forEach((cell) => {
+		const clone = template.content.cloneNode(true) as DocumentFragment;
+		const menuRoot = clone.querySelector<HTMLElement>(".starwind-dropdown");
+		if (!menuRoot) return;
+
+		const clienteId = cell.dataset.clienteId ?? "";
+		const detailHref = cell.dataset.detailHref ?? "";
+		const activo = cell.dataset.activo === "true";
+
+		// Stamp on items: DropdownContent is portaled outside the row.
+		menuRoot.querySelectorAll<HTMLElement>("[data-action]").forEach((item) => {
+			item.dataset.clienteId = clienteId;
+			item.dataset.detailHref = detailHref;
+		});
+
+		menuRoot.querySelectorAll<HTMLElement>(".js-requires-edit").forEach((item) => {
+			if (canEdit) {
+				item.removeAttribute("data-disabled");
+				item.removeAttribute("aria-disabled");
+				item.tabIndex = 0;
+				item.classList.remove("pointer-events-none", "opacity-50");
+			} else {
+				item.dataset.disabled = "true";
+				item.setAttribute("aria-disabled", "true");
+				item.tabIndex = -1;
+				item.classList.add("pointer-events-none", "opacity-50");
+			}
+		});
+
+		const desactivar = menuRoot.querySelector<HTMLElement>(".js-activo-desactivar");
+		const activar = menuRoot.querySelector<HTMLElement>(".js-activo-activar");
+		if (desactivar && activar) {
+			if (activo) activar.remove();
+			else desactivar.remove();
+		}
+
+		cell.replaceChildren(clone);
+	});
+
+	document.dispatchEvent(new Event("starwind:init"));
+}
+
+let accionesWired = false;
+
+function wireAcciones() {
+	if (accionesWired) return;
+	accionesWired = true;
+
+	document.addEventListener("click", (event) => {
+		const target = event.target;
+		if (!(target instanceof Element)) return;
+
+		const item = target.closest<HTMLElement>("[data-action][data-cliente-id]");
+		if (!item || item.dataset.disabled === "true") return;
+
+		const clienteId = item.dataset.clienteId;
+		if (!clienteId) return;
+
+		const action = item.dataset.action;
+		if (action === "editar") {
+			const href = item.dataset.detailHref;
+			if (href) window.location.href = href;
+			return;
+		}
+
+		if (action === "nuevo-pedido") {
+			if (!clientesStore.$meta.get().canEdit) return;
+			window.open(`/pedidos/nuevo?cliente_id=${encodeURIComponent(clienteId)}`, "_blank");
+			return;
+		}
+
+		if (action === "toggle-activo") {
+			if (!clientesStore.$meta.get().canEdit) return;
+			const row = clientesStore.getRow(clienteId);
+			if (!row) return;
+			void toggleActivo(clienteId, !row.activo);
 		}
 	});
+}
+
+async function toggleActivo(id: string, activo: boolean) {
+	const loadingId = toast.loading(activo ? "Activando…" : "Desactivando…");
+	clientesStore.setSaving(true);
+	clientesStore.setError(null);
+	clientesStore.editField(id, "activo", activo);
+
+	try {
+		const result = await batchPatch("/api/clientes", [{ id, activo }]);
+		clientesStore.commitSaved(result.saved);
+		if (result.failed.length > 0) {
+			clientesStore.revertRow(id);
+		}
+		notifySaveResult(result, loadingId);
+		renderTable();
+	} catch (err) {
+		clientesStore.revertRow(id);
+		const message = err instanceof Error ? err.message : "Error al guardar";
+		clientesStore.setError(message);
+		notifySaveError(loadingId, message);
+	} finally {
+		clientesStore.setSaving(false);
+	}
 }
 
 function renderTable() {
@@ -105,7 +162,7 @@ function renderTable() {
 	const tbody = qs<HTMLTableSectionElement>("#clientes-body");
 	const countEl = qs<HTMLElement>("#clientes-count");
 	const selectAll = document.querySelector<HTMLInputElement>("#list-select-all");
-	const colSpan = meta.canEdit ? 9 : 8;
+	const colSpan = meta.canEdit ? 10 : 9;
 
 	countEl.textContent = `${visible.length} clientes`;
 
@@ -118,7 +175,7 @@ function renderTable() {
 	tbody.innerHTML = visible
 		.map((row) => renderRow(row, meta.canEdit, clientesStore.isDirty(row.id)))
 		.join("");
-	wireEdits(tbody);
+	mountAccionesMenus(tbody, meta.canEdit);
 
 	if (selectAll) {
 		syncSelectAllCheckbox(
@@ -134,7 +191,8 @@ function readDiscreteFilters(form: HTMLFormElement): Omit<ClienteListFilters, "q
 	return {
 		tipo_cliente: data.get("tipo_cliente")?.toString()?.trim() || undefined,
 		categoria: data.get("categoria")?.toString()?.trim() || undefined,
-		soloActivos: data.get("activos")?.toString() !== "0",
+		condicion_iva: data.get("condicion_iva")?.toString()?.trim() || undefined,
+		estado: parseClienteEstadoFilter(data.get("activos")?.toString()),
 	};
 }
 
@@ -149,7 +207,8 @@ function applyFilters(
 		id: filters.selectedId,
 		tipo_cliente: filters.tipo_cliente,
 		categoria: filters.categoria,
-		activos: filters.soloActivos === false ? "0" : undefined,
+		condicion_iva: filters.condicion_iva,
+		activos: clienteEstadoToUrlParam(filters.estado),
 	});
 }
 
@@ -236,11 +295,14 @@ function init() {
 	};
 	onStarwindSelectChange("tipo_cliente", applyDiscrete);
 	onStarwindSelectChange("categoria", applyDiscrete);
+	onStarwindSelectChange("condicion_iva", applyDiscrete);
 	onStarwindSelectChange("activos", applyDiscrete);
 	wireSearchCombobox(form);
 
 	setupSortHeaders(qs("#clientes-table"), clientesStore.toggleSort, clientesStore.$sort);
 	setupBeforeUnload(clientesStore.$dirtyCount);
+
+	wireAcciones();
 
 	if (boot.canEdit) {
 		setupRowSelection({

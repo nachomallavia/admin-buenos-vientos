@@ -6,6 +6,10 @@ export type PedidoListFilters = {
 	tipo_venta?: string;
 	desde?: string;
 	hasta?: string;
+	/** Exact cliente id when picking from the search combobox. */
+	clienteId?: string;
+	/** Free-text match against cliente nombre while typing in the combobox. */
+	clienteQ?: string;
 };
 
 export type PedidoListRow = {
@@ -17,9 +21,15 @@ export type PedidoListRow = {
 	tiene_contingencias_activas: boolean | null;
 	created_at: string;
 	fecha_entrega_estimada: string | null;
+	cliente_id: string | null;
 	cliente_nombre: string | null;
 	vendedor_id: string | null;
 	vendedor_nombre: string | null;
+};
+
+export type PedidoClienteOption = {
+	id: string;
+	razon_social: string;
 };
 
 export type PedidoSortKey =
@@ -41,6 +51,7 @@ type RawPedido = {
 	tiene_contingencias_activas: boolean | null;
 	created_at: string;
 	fecha_entrega_estimada: string | null;
+	cliente_id: string | null;
 	clientes: { razon_social: string } | { razon_social: string }[] | null;
 	vendedor_id: string | null;
 	vendedores: { nombre: string } | { nombre: string }[] | null;
@@ -63,6 +74,7 @@ export function normalizePedidoRow(row: RawPedido): PedidoListRow {
 		tiene_contingencias_activas: row.tiene_contingencias_activas,
 		created_at: row.created_at,
 		fecha_entrega_estimada: row.fecha_entrega_estimada,
+		cliente_id: row.cliente_id,
 		cliente_nombre: cliente?.razon_social ?? null,
 		vendedor_id: row.vendedor_id,
 		vendedor_nombre: vendedor?.nombre ?? null,
@@ -84,6 +96,7 @@ export async function fetchAllPedidos(
 			tiene_contingencias_activas,
 			created_at,
 			fecha_entrega_estimada,
+			cliente_id,
 			vendedor_id,
 			clientes ( razon_social ),
 			vendedores ( nombre )
@@ -106,8 +119,28 @@ export async function fetchAllPedidos(
 /** @deprecated use fetchAllPedidos — kept for any remaining imports */
 export const listPedidos = fetchAllPedidos;
 
+export function uniquePedidoClientes(rows: PedidoListRow[]): PedidoClienteOption[] {
+	const map = new Map<string, string>();
+	for (const row of rows) {
+		if (!row.cliente_id || !row.cliente_nombre) continue;
+		if (!map.has(row.cliente_id)) map.set(row.cliente_id, row.cliente_nombre);
+	}
+	return [...map.entries()]
+		.map(([id, razon_social]) => ({ id, razon_social }))
+		.sort((a, b) => a.razon_social.localeCompare(b.razon_social, "es"));
+}
+
 export function filterPedidos(rows: PedidoListRow[], filters: PedidoListFilters): PedidoListRow[] {
+	const clienteQ = filters.clienteQ?.toLowerCase().trim();
 	return rows.filter((row) => {
+		if (filters.clienteId && row.cliente_id !== filters.clienteId) return false;
+		if (
+			!filters.clienteId &&
+			clienteQ &&
+			!(row.cliente_nombre ?? "").toLowerCase().includes(clienteQ)
+		) {
+			return false;
+		}
 		if (filters.estado && row.estado !== filters.estado) return false;
 		if (filters.tipo_venta && row.tipo_venta !== filters.tipo_venta) return false;
 		if (filters.desde) {

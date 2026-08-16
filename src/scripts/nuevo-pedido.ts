@@ -8,6 +8,7 @@ import {
 	getStarwindSelectValue,
 	onStarwindSelectChange,
 	setStarwindSelectDisabled,
+	setStarwindSelectValue,
 } from "@/lib/ui/starwind-select";
 import {
 	$items,
@@ -179,6 +180,16 @@ function init() {
 	});
 
 	wireCreateHeader();
+
+	const prefillClienteId = new URLSearchParams(window.location.search).get("cliente_id")?.trim();
+	if (prefillClienteId) {
+		const option = document.querySelector(
+			`#cliente_id [data-slot="select-item"][data-value="${CSS.escape(prefillClienteId)}"]`,
+		);
+		if (option) {
+			setStarwindSelectValue("cliente_id", prefillClienteId);
+		}
+	}
 
 	const cantidadInput = qs<HTMLInputElement>("#cantidad");
 	const addBtn = qs<HTMLButtonElement>("#add-linea");

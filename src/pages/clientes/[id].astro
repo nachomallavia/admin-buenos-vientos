@@ -331,7 +331,13 @@ const { data: direcciones } = await Astro.locals.supabase
 																>
 																	<input type="hidden" name="action" value="delete" />
 																	<input type="hidden" name="direccion_id" value={dir.id} />
-																	<Button type="submit" size="sm" variant="ghost" class="text-error">
+																	<Button
+																		type="submit"
+																		size="sm"
+																		variant="ghost"
+																		class="text-error"
+																		onclick="return confirm('¿Eliminar esta dirección de entrega?')"
+																	>
 																		Eliminar
 																	</Button>
 																</form>

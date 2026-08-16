@@ -1,9 +1,15 @@
+import type { SelectChangeEvent } from "@/components/starwind/select";
 import { toast } from "@/components/starwind/toast";
 import { formatDate, formatMoney } from "@/lib/domain/format";
 import { ESTADOS_PEDIDO, estadoBadgeVariant, labelEstado } from "@/lib/domain/pedidos";
 import type { PedidoListFilters, PedidoListRow } from "@/lib/pedidos/list";
 import { pedidoFriendlyPath } from "@/lib/routing/friendly";
 import { badgeClass, escapeHtml, qs } from "@/lib/ui/html";
+import {
+	onStarwindSelectChange,
+	setStarwindSelectTriggerLabel,
+	wireComboboxFilterReminder,
+} from "@/lib/ui/starwind-select";
 import {
 	applyFieldEdit,
 	batchPatch,
@@ -18,7 +24,6 @@ import {
 	syncSelectAllCheckbox,
 	syncUrlParams,
 } from "@/scripts/list-common";
-import { onStarwindSelectChange } from "@/lib/ui/starwind-select";
 import { pedidosStore } from "@/stores/pedidos-list";
 
 function estadoOptions(selected: string) {
@@ -144,7 +149,7 @@ function renderTable() {
 	);
 }
 
-function readFiltersFromForm(form: HTMLFormElement): PedidoListFilters {
+function readDiscreteFilters(form: HTMLFormElement): Omit<PedidoListFilters, "clienteId" | "clienteQ"> {
 	const data = new FormData(form);
 	return {
 		estado: data.get("estado")?.toString()?.trim() || undefined,
@@ -152,6 +157,50 @@ function readFiltersFromForm(form: HTMLFormElement): PedidoListFilters {
 		desde: data.get("desde")?.toString()?.trim() || undefined,
 		hasta: data.get("hasta")?.toString()?.trim() || undefined,
 	};
+}
+
+function applyFilters(
+	form: HTMLFormElement,
+	patch: Pick<PedidoListFilters, "clienteId" | "clienteQ">,
+) {
+	const filters: PedidoListFilters = { ...readDiscreteFilters(form), ...patch };
+	pedidosStore.setFilters(filters);
+	syncUrlParams("/pedidos", {
+		estado: filters.estado,
+		tipo_venta: filters.tipo_venta,
+		desde: filters.desde,
+		hasta: filters.hasta,
+		cliente_id: filters.clienteId,
+		cliente: filters.clienteId ? undefined : filters.clienteQ,
+	});
+}
+
+const CLIENTE_SEARCH_PLACEHOLDER = "Buscar cliente…";
+
+function wireClienteCombobox(form: HTMLFormElement) {
+	const selectRoot = qs<HTMLElement>("#cliente");
+
+	selectRoot.addEventListener("starwind-select:change", ((event: SelectChangeEvent) => {
+		const id = event.detail.value?.trim() || "";
+		applyFilters(
+			form,
+			id ? { clienteId: id, clienteQ: undefined } : { clienteId: undefined, clienteQ: undefined },
+		);
+		if (!id) setStarwindSelectTriggerLabel("cliente", CLIENTE_SEARCH_PLACEHOLDER);
+	}) as EventListener);
+
+	const searchInput = selectRoot.querySelector<HTMLInputElement>('[data-slot="select-search"]');
+	searchInput?.addEventListener("input", () => {
+		applyFilters(form, {
+			clienteQ: searchInput.value.trim() || undefined,
+			clienteId: undefined,
+		});
+	});
+
+	wireComboboxFilterReminder("cliente", CLIENTE_SEARCH_PLACEHOLDER, () => {
+		const { clienteQ, clienteId } = pedidosStore.$filters.get();
+		return { q: clienteQ, selectedId: clienteId };
+	});
 }
 
 async function saveChanges() {
@@ -211,14 +260,14 @@ function init() {
 	});
 
 	const form = qs<HTMLFormElement>("#pedidos-filters");
-	const applyFilters = () => {
-		const filters = readFiltersFromForm(form);
-		pedidosStore.setFilters(filters);
-		syncUrlParams("/pedidos", filters);
+	const applyDiscrete = () => {
+		const { clienteId, clienteQ } = pedidosStore.$filters.get();
+		applyFilters(form, { clienteId, clienteQ });
 	};
-	form.addEventListener("change", applyFilters);
-	onStarwindSelectChange("estado", applyFilters);
-	onStarwindSelectChange("tipo_venta", applyFilters);
+	form.addEventListener("change", applyDiscrete);
+	onStarwindSelectChange("estado", applyDiscrete);
+	onStarwindSelectChange("tipo_venta", applyDiscrete);
+	wireClienteCombobox(form);
 
 	setupSortHeaders(qs("#pedidos-table"), pedidosStore.toggleSort, pedidosStore.$sort);
 	setupBeforeUnload(pedidosStore.$dirtyCount);

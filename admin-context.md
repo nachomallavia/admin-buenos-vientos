@@ -30,6 +30,10 @@ Panel de gestión interna que reemplaza el manejo de pedidos por WhatsApp. Acces
 - **Sin React:** Starwind + scripts vanilla mantienen el admin liviano y reutilizable con el e-commerce
 - **ARCA/AFIP:** lookup CUIT via n8n (BUE-13); el admin admite entrada manual hasta que el webhook esté listo
 
+### Flujo de desarrollo (git)
+
+Un solo desarrollador: trabajo en `main` por hitos (issue / feature / fix). Sin ramas, PRs ni merges de rutina. Un agente independiente (cloud/paralelo) puede usar rama propia; el resto del trabajo mano a mano no. Ver `AGENTS.md` y `.cursor/rules/git-workflow.mdc`.
+
 ---
 
 ## Infraestructura

@@ -8,6 +8,16 @@ astro dev --background
 
 Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
 
+## Git workflow (solo desarrollador)
+
+Trabajo mano a mano: **una sola rama** (`main`). Sin feature branches, pull requests ni merges de rutina.
+
+- Avance por **hitos** (commits ordenados por issue / feature / fix).
+- Commits y push solo cuando el usuario lo pida.
+- **Excepción:** un agente independiente (cloud / paralelo) puede usar su propia rama; no abrir PR por defecto.
+
+Detalle: `.cursor/rules/git-workflow.mdc`.
+
 ## Documentation
 
 Full documentation: https://docs.astro.build

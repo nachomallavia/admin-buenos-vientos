@@ -16,6 +16,7 @@ import {
 import { puedeAcceder } from "@/lib/auth/perfil";
 import {
 	CATEGORIAS_CLIENTE,
+	CONDICIONES_IVA,
 	CONDICIONES_PAGO,
 	TIPOS_CLIENTE,
 	labelEnum,
@@ -60,6 +61,28 @@ const error = Astro.url.searchParams.get("error");
 				<div class="grid gap-1.5">
 					<Label for="cuit_dni">CUIT/DNI</Label>
 					<Input id="cuit_dni" name="cuit_dni" />
+				</div>
+				<div class="grid gap-1.5">
+					<Label for="condicion_iva">Condición IVA</Label>
+					<Select
+						id="condicion_iva"
+						name="condicion_iva"
+						defaultValue={CONDICIONES_IVA[0]}
+						class="w-full"
+					>
+						<SelectTrigger class="w-full">
+							<SelectValue placeholder="Condición IVA" />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectGroup>
+								{
+									CONDICIONES_IVA.map((v) => (
+										<SelectItem value={v}>{labelEnum(v)}</SelectItem>
+									))
+								}
+							</SelectGroup>
+						</SelectContent>
+					</Select>
 				</div>
 				<div class="grid gap-3 sm:grid-cols-2">
 					<div class="grid gap-1.5">
@@ -138,8 +161,16 @@ const error = Astro.url.searchParams.get("error");
 					<Input id="localidad" name="localidad" />
 				</div>
 				<div class="grid gap-1.5">
+					<Label for="contacto_nombre">Contacto</Label>
+					<Input id="contacto_nombre" name="contacto_nombre" />
+				</div>
+				<div class="grid gap-1.5">
 					<Label for="contacto_telefono">Teléfono</Label>
 					<Input id="contacto_telefono" name="contacto_telefono" type="tel" />
+				</div>
+				<div class="grid gap-1.5">
+					<Label for="contacto_email">Email</Label>
+					<Input id="contacto_email" name="contacto_email" type="email" />
 				</div>
 				<div class="flex gap-2 pt-2">
 					<Button href="/clientes" variant="outline">Cancelar</Button>

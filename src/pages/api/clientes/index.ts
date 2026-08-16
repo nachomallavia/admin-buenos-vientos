@@ -118,10 +118,13 @@ export const POST: APIRoute = async ({ request, cookies, redirect, locals }) => 
 			categoria: body.categoria != null ? String(body.categoria) : undefined,
 			condicion_pago:
 				body.condicion_pago != null ? String(body.condicion_pago) : undefined,
+			condicion_iva: body.condicion_iva != null ? String(body.condicion_iva) : undefined,
 			cuit_dni: body.cuit_dni != null ? String(body.cuit_dni) : null,
 			direccion: body.direccion != null ? String(body.direccion) : null,
 			localidad: body.localidad != null ? String(body.localidad) : null,
+			contacto_nombre: body.contacto_nombre != null ? String(body.contacto_nombre) : null,
 			contacto_telefono: body.contacto_telefono != null ? String(body.contacto_telefono) : null,
+			contacto_email: body.contacto_email != null ? String(body.contacto_email) : null,
 		});
 
 		if (error || !cliente) {
@@ -137,16 +140,20 @@ export const POST: APIRoute = async ({ request, cookies, redirect, locals }) => 
 		tipo_cliente: form.get("tipo_cliente")?.toString(),
 		categoria: form.get("categoria")?.toString(),
 		condicion_pago: form.get("condicion_pago")?.toString(),
+		condicion_iva: form.get("condicion_iva")?.toString(),
 		cuit_dni: form.get("cuit_dni")?.toString() || null,
 		direccion: form.get("direccion")?.toString() || null,
 		localidad: form.get("localidad")?.toString() || null,
+		contacto_nombre: form.get("contacto_nombre")?.toString() || null,
 		contacto_telefono: form.get("contacto_telefono")?.toString() || null,
+		contacto_email: form.get("contacto_email")?.toString() || null,
 	});
 
 	if (error === "missing") return redirect("/clientes/nuevo?error=missing");
 	if (error === "tipo") return redirect("/clientes/nuevo?error=tipo");
 	if (error === "categoria") return redirect("/clientes/nuevo?error=categoria");
 	if (error === "condicion_pago") return redirect("/clientes/nuevo?error=condicion_pago");
+	if (error === "condicion_iva") return redirect("/clientes/nuevo?error=condicion_iva");
 	if (error || !cliente) return redirect("/clientes/nuevo?error=save");
 
 	return redirect(

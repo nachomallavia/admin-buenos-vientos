@@ -22,7 +22,6 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
 	const presentacionId = form.get("presentacion_id")?.toString();
 	const tipoVenta = form.get("tipo_venta")?.toString() as "publico" | "mayorista";
 	const precio = Number(form.get("precio"));
-	const incluyeIva = form.get("incluye_iva") === "true" || form.get("incluye_iva") === "on";
 
 	const supabase = createSupabaseServerClient(request, cookies);
 
@@ -39,7 +38,7 @@ export const POST: APIRoute = async ({ request, cookies, redirect }) => {
 			presentacionId,
 			tipoVenta,
 			precio,
-			incluyeIva: tipoVenta === "publico" ? true : incluyeIva,
+			incluyeIva: tipoVenta === "publico",
 		});
 	} catch (err) {
 		console.error("[precios.update]", err);

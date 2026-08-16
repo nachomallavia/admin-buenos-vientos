@@ -8,6 +8,7 @@ import {
 	SelectContent,
 	SelectGroup,
 	SelectItem,
+	SelectSearch,
 	SelectTrigger,
 	SelectValue,
 } from "@/components/starwind/select";
@@ -20,7 +21,7 @@ import {
 } from "@/components/starwind/table";
 import { puedeAcceder } from "@/lib/auth/perfil";
 import { ESTADOS_PEDIDO, TIPOS_VENTA, labelEstado } from "@/lib/domain/pedidos";
-import { fetchAllPedidos } from "@/lib/pedidos/list";
+import { fetchAllPedidos, uniquePedidoClientes } from "@/lib/pedidos/list";
 
 if (!puedeAcceder(Astro.locals.perfil, "pedidos")) {
 	return Astro.redirect("/sin-acceso");
@@ -31,11 +32,15 @@ const filters = {
 	tipo_venta: Astro.url.searchParams.get("tipo_venta")?.trim() || undefined,
 	desde: Astro.url.searchParams.get("desde")?.trim() || undefined,
 	hasta: Astro.url.searchParams.get("hasta")?.trim() || undefined,
+	clienteId: Astro.url.searchParams.get("cliente_id")?.trim() || undefined,
+	clienteQ: Astro.url.searchParams.get("cliente")?.trim() || undefined,
 };
 
 const completo = Astro.locals.perfil?.permisos.pedidos === "completo";
 const { rows, error } = await fetchAllPedidos(Astro.locals.supabase);
 if (error) console.error("[pedidos.list]", error);
+
+const clientes = uniquePedidoClientes(rows);
 
 const { data: vendedores } = await Astro.locals.supabase
 	.from("vendedores")
@@ -49,11 +54,36 @@ const boot = {
 	canEdit: completo,
 	vendedores: vendedores ?? [],
 };
+
+const clienteSearchDefault =
+	filters.clienteId && clientes.some((c) => c.id === filters.clienteId) ? filters.clienteId : "";
 ---
 
 <AdminLayout title="Pedidos" pantalla="pedidos">
 	<form id="pedidos-filters" class="flex flex-col gap-2 md:flex-row md:gap-3 flex-wrap justify-between">
 		<div class="flex flex-wrap gap-2">
+		<div class="flex min-w-56 flex-col gap-1 md:min-w-72">
+			<Label for="cliente">Cliente</Label>
+			<Select id="cliente" name="cliente" defaultValue={clienteSearchDefault} class="w-full">
+				<SelectTrigger class="w-full">
+					<SelectValue placeholder="Buscar cliente…" />
+				</SelectTrigger>
+				<SelectContent>
+					<SelectSearch
+						placeholder="Buscar cliente..."
+						emptyText="No se encontraron clientes."
+					/>
+					<SelectGroup>
+						<SelectItem value="">Todos</SelectItem>
+						{
+							clientes.map((c) => (
+								<SelectItem value={c.id}>{c.razon_social}</SelectItem>
+							))
+						}
+					</SelectGroup>
+				</SelectContent>
+			</Select>
+		</div>
 		<div class="list-filter-select flex min-w-36 flex-col gap-1">
 			<Label for="estado">Estado</Label>
 			<Select id="estado" name="estado" defaultValue={filters.estado ?? ""} class="w-full">

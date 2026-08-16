@@ -18,20 +18,32 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/starwind/table";
+import ClienteAccionesMenu from "@/components/clientes/ClienteAccionesMenu.astro";
 import { puedeAcceder } from "@/lib/auth/perfil";
-import { fetchAllClientes } from "@/lib/clientes/list";
-import { CATEGORIAS_CLIENTE, TIPOS_CLIENTE, labelEnum } from "@/lib/domain/clientes";
+import {
+	clienteEstadoToUrlParam,
+	fetchAllClientes,
+	parseClienteEstadoFilter,
+} from "@/lib/clientes/list";
+import {
+	CATEGORIAS_CLIENTE,
+	CONDICIONES_IVA,
+	TIPOS_CLIENTE,
+	labelEnum,
+} from "@/lib/domain/clientes";
 
 if (!puedeAcceder(Astro.locals.perfil, "clientes")) {
 	return Astro.redirect("/sin-acceso");
 }
 
+const estado = parseClienteEstadoFilter(Astro.url.searchParams.get("activos"));
 const filters = {
 	q: Astro.url.searchParams.get("q")?.trim() || undefined,
 	selectedId: Astro.url.searchParams.get("id")?.trim() || undefined,
 	tipo_cliente: Astro.url.searchParams.get("tipo_cliente")?.trim() || undefined,
 	categoria: Astro.url.searchParams.get("categoria")?.trim() || undefined,
-	soloActivos: Astro.url.searchParams.get("activos") !== "0",
+	condicion_iva: Astro.url.searchParams.get("condicion_iva")?.trim() || undefined,
+	estado,
 };
 
 const completo = Astro.locals.perfil?.permisos.clientes === "completo";
@@ -43,6 +55,8 @@ const boot = {
 	filters,
 	canEdit: completo,
 };
+
+const estadoDefault = clienteEstadoToUrlParam(estado) ?? "1";
 
 // Only pre-select when filtering by exact id; free-text `q` is shown on the trigger via JS.
 const searchDefault =
@@ -123,12 +137,35 @@ const searchDefault =
 					</SelectContent>
 				</Select>
 			</div>
+			<div class="list-filter-select flex min-w-44 flex-col gap-1">
+				<Label for="condicion_iva">Condición IVA</Label>
+				<Select
+					id="condicion_iva"
+					name="condicion_iva"
+					defaultValue={filters.condicion_iva ?? ""}
+					class="w-full"
+				>
+					<SelectTrigger class="w-full">
+						<SelectValue placeholder="Todas" />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectGroup>
+							<SelectItem value="">Todas</SelectItem>
+							{
+								CONDICIONES_IVA.map((c) => (
+									<SelectItem value={c}>{labelEnum(c)}</SelectItem>
+								))
+							}
+						</SelectGroup>
+					</SelectContent>
+				</Select>
+			</div>
 			<div class="list-filter-select flex min-w-36 flex-col gap-1">
 				<Label for="activos">Estado</Label>
 				<Select
 					id="activos"
 					name="activos"
-					defaultValue={filters.soloActivos === false ? "0" : "1"}
+					defaultValue={estadoDefault}
 					class="w-full"
 				>
 					<SelectTrigger class="w-full">
@@ -137,6 +174,7 @@ const searchDefault =
 					<SelectContent>
 						<SelectGroup>
 							<SelectItem value="1">Activos</SelectItem>
+							<SelectItem value="inactive">Inactivos</SelectItem>
 							<SelectItem value="0">Todos</SelectItem>
 						</SelectGroup>
 					</SelectContent>
@@ -177,11 +215,12 @@ const searchDefault =
 					<TableHead class="select-none">Teléfono</TableHead>
 					<TableHead data-sort-key="localidad" class="cursor-pointer select-none">Localidad</TableHead>
 					<TableHead data-sort-key="activo" class="cursor-pointer select-none">Estado</TableHead>
+					<TableHead class="w-14 select-none text-right">Acciones</TableHead>
 				</TableRow>
 			</TableHeader>
 			<TableBody id="clientes-body">
 				<tr>
-					<td colspan={completo ? 9 : 8} class="text-muted-foreground p-4 text-center">Cargando…</td>
+					<td colspan={completo ? 10 : 9} class="text-muted-foreground p-4 text-center">Cargando…</td>
 				</tr>
 			</TableBody>
 		</Table>
@@ -207,6 +246,10 @@ const searchDefault =
 			Guardar
 		</button>
 	</div>
+
+	<template id="cliente-acciones-template">
+		<ClienteAccionesMenu />
+	</template>
 
 	<script is:inline id="clientes-boot" type="application/json" set:html={JSON.stringify(boot)} />
 	<script>
